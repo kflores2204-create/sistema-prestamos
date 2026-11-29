@@ -12,8 +12,6 @@ const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFrac
 const esRecargo = (m, protegidos) =>
   (m.detalle || '').startsWith('Recargo por atraso') || protegidos.has(m.id)
 
-const escCSV = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
-
 export default function FlujoCaja() {
   const { cuenta: cuentaNombre } = useParams()
   const [cuenta, setCuenta] = useState(null)
@@ -108,21 +106,43 @@ export default function FlujoCaja() {
     cargar()
   }
 
-  function exportarCSV() {
-    const cabecera = ['Fecha', 'Tipo', 'Monto', 'Detalle'].map(escCSV).join(';')
-    const filas = movimientos.map((m) => [
-      m.fecha,
-      Number(m.monto) < 0 ? 'Egreso' : 'Ingreso',
-      Math.abs(Number(m.monto)).toFixed(2).replace('.', ','),
-      m.detalle,
-    ].map(escCSV).join(';'))
-    // BOM para que Excel reconozca los acentos y las tildes
-    const contenido = '﻿' + [cabecera, ...filas].join('\r\n')
-    const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8' })
+  async function exportarExcel() {
+    // se carga solo al exportar, para no sumar peso a la carga inicial de la app
+    const { default: ExcelJS } = await import('exceljs')
+    const libro = new ExcelJS.Workbook()
+    libro.creator = 'Confianza Prestamos'
+    const hoja = libro.addWorksheet('Movimientos')
+    hoja.columns = [
+      { header: 'Fecha', key: 'fecha', width: 14 },
+      { header: 'Monto (S/.)', key: 'monto', width: 16 },
+      { header: 'Detalle', key: 'detalle', width: 48 },
+    ]
+    hoja.getRow(1).font = { bold: true }
+    hoja.views = [{ state: 'frozen', ySplit: 1 }]
+
+    // ingresos en positivo y egresos en negativo: el monto ya se guarda con ese signo
+    for (const m of movimientos) {
+      const [anio, mes, dia] = m.fecha.split('-').map(Number)
+      hoja.addRow({ fecha: new Date(anio, mes - 1, dia), monto: Number(m.monto), detalle: m.detalle || '' })
+    }
+    hoja.getColumn('fecha').numFmt = 'dd/mm/yyyy'
+    hoja.getColumn('monto').numFmt = '#,##0.00;[Red]-#,##0.00'
+
+    // fila de total neto: ingresos menos egresos, calculado por Excel
+    if (movimientos.length) {
+      const fila = hoja.addRow({ fecha: 'Total neto', monto: { formula: `SUM(B2:B${movimientos.length + 1})` } })
+      fila.font = { bold: true }
+      fila.getCell('monto').numFmt = '#,##0.00;[Red]-#,##0.00'
+    }
+
+    const buffer = await libro.xlsx.writeBuffer()
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `movimientos_${cuenta.nombre.trim().replace(/\s+/g, '_')}_${hoyISO()}.csv`
+    a.download = `movimientos_${cuenta.nombre.trim().replace(/\s+/g, '_')}_${hoyISO()}.xlsx`
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -222,8 +242,8 @@ export default function FlujoCaja() {
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <h3 style={{ color: 'var(--navy)', margin: 0 }}>Movimientos</h3>
-        <button className="btn secondary" type="button" onClick={exportarCSV} disabled={movimientos.length === 0}>
-          <Download size={16} strokeWidth={2.4} /> Exportar a Excel (CSV)
+        <button className="btn secondary" type="button" onClick={exportarExcel} disabled={movimientos.length === 0}>
+          <Download size={16} strokeWidth={2.4} /> Exportar a Excel
         </button>
       </div>
       <table className="table-cards" style={{ marginTop: 12 }}>
