@@ -1,0 +1,96 @@
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import {
+  fechaCuota,
+  montoConRecargo,
+  recargoPorPago,
+  diasAtraso,
+  atrasadaAlPagar,
+  formatFecha,
+} from './prestamoUtils'
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('fechaCuota', () => {
+  it('semanal suma 7 dias por cuota', () => {
+    expect(fechaCuota('2026-11-01', 1, 'semanal')).toBe('2026-11-08')
+    expect(fechaCuota('2026-11-01', 3, 'semanal')).toBe('2026-11-22')
+  })
+
+  it('quincenal suma 15 dias por cuota', () => {
+    expect(fechaCuota('2026-11-01', 1, 'quincenal')).toBe('2026-11-16')
+  })
+
+  it('mensual mantiene el dia del mes en meses de 30 dias', () => {
+    expect(fechaCuota('2026-11-15', 1, 'mensual')).toBe('2026-12-15')
+  })
+
+  it('cruza el cambio de año sin errores', () => {
+    expect(fechaCuota('2026-12-10', 1, 'semanal')).toBe('2026-12-17')
+    expect(fechaCuota('2026-12-10', 4, 'semanal')).toBe('2027-01-07')
+  })
+
+  // BUG CONOCIDO, documentado y no corregido todavia: setMonth desborda en meses
+  // mas cortos (31 de enero + 1 mes = "31 de febrero" = 3 de marzo). Corregirlo
+  // cambia las fechas de prestamos ya existentes, asi que se decide aparte.
+  it.fails('mensual desde el 31 de enero cae el ultimo dia de febrero (bug conocido)', () => {
+    expect(fechaCuota('2026-01-31', 1, 'mensual')).toBe('2026-02-28')
+  })
+})
+
+describe('montoConRecargo y recargoPorPago', () => {
+  const cuota = { monto: 100, fecha_vencimiento: '2026-11-20', estado: 'Pendiente' }
+
+  it('sin recargo configurado el monto no cambia', () => {
+    expect(recargoPorPago(cuota, null, '2026-11-25')).toBe(0)
+    expect(montoConRecargo(cuota, null)).toBe(100)
+  })
+
+  it('pago a tiempo (mismo dia del vencimiento) no genera recargo', () => {
+    expect(atrasadaAlPagar(cuota, '2026-11-20')).toBe(false)
+    expect(recargoPorPago(cuota, 0.05, '2026-11-20')).toBe(0)
+  })
+
+  it('pago tarde genera el recargo sobre el monto de la cuota', () => {
+    expect(atrasadaAlPagar(cuota, '2026-11-21')).toBe(true)
+    expect(recargoPorPago(cuota, 0.05, '2026-11-21')).toBe(5)
+  })
+
+  it('la fecha real de pago manda, aunque se registre despues', () => {
+    // Pagado el dia que vencio, registrado dos dias despues: sin recargo.
+    expect(recargoPorPago(cuota, 0.05, '2026-11-20')).toBe(0)
+  })
+
+  it('montoConRecargo suma el recargo cuando la cuota esta atrasada hoy', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 10, 25, 12)) // 25/11/2026, hora local
+    expect(montoConRecargo(cuota, 0.05)).toBeCloseTo(105)
+  })
+
+  it('una cuota ya pagada no lleva recargo en montoConRecargo', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 10, 25, 12))
+    expect(montoConRecargo({ ...cuota, estado: 'Pagado' }, 0.05)).toBe(100)
+  })
+})
+
+describe('diasAtraso', () => {
+  const cuota = { fecha_vencimiento: '2026-11-20' }
+
+  it('cuenta los dias entre vencimiento y pago', () => {
+    expect(diasAtraso(cuota, '2026-11-23')).toBe(3)
+  })
+
+  it('nunca devuelve negativo si pago antes del vencimiento', () => {
+    expect(diasAtraso(cuota, '2026-11-18')).toBe(0)
+  })
+})
+
+describe('formatFecha', () => {
+  it('convierte YYYY-MM-DD a DD/MM/YYYY sin pasar por Date', () => {
+    expect(formatFecha('2026-11-21')).toBe('21/11/2026')
+    expect(formatFecha('2026-11-21T10:00:00Z')).toBe('21/11/2026')
+    expect(formatFecha(null)).toBe('')
+  })
+})
