@@ -86,7 +86,7 @@ export default function Cuentas() {
   const navigate = useNavigate()
 
   async function cargar() {
-    const { data, error } = await supabase.from('v_saldo_cuentas').select('*').order('nombre')
+    const { data, error } = await supabase.from('v_saldo_cuentas').select('*').eq('empresa_id', empresaActual?.id).order('nombre')
     if (error) setError(error.message)
     setCuentas(data || [])
   }

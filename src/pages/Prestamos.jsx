@@ -32,7 +32,7 @@ export default function Prestamos() {
   const [guardando, setGuardando] = useState(false)
 
   async function cargar() {
-    const { data } = await supabase.from('v_prestamo_resumen').select('*').eq('cuenta', cuenta)
+    const { data } = await supabase.from('v_prestamo_resumen').select('*').eq('empresa_id', empresaActual?.id).eq('cuenta', cuenta)
     setPrestamos(data || [])
   }
 

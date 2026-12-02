@@ -13,12 +13,13 @@ export default function FlujoCajaArequipa() {
   const [guardando, setGuardando] = useState(false)
 
   async function cargar() {
-    const { data: flujo } = await supabase.from('flujo_caja_arequipa').select('*').order('fecha', { ascending: false })
+    const { data: flujo } = await supabase.from('flujo_caja_arequipa').select('*').eq('empresa_id', empresaActual?.id).order('fecha', { ascending: false })
     setMovimientos(flujo || [])
 
     const { data: prestamos } = await supabase
       .from('v_prestamo_resumen')
       .select('capital, num_cuotas, cuotas_pagadas')
+      .eq('empresa_id', empresaActual?.id)
       .eq('cuenta', 'Caja Arequipa')
     const pendiente = (prestamos || []).reduce((acc, p) => {
       const pagado = (p.cuotas_pagadas / p.num_cuotas) * p.capital

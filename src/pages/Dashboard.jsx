@@ -4,6 +4,7 @@ import {
   PieChart, Pie, Cell, BarChart,
 } from 'recharts'
 import { supabase } from '../lib/supabase'
+import { useEmpresa } from '../lib/EmpresaContext'
 import { hoyISO, estaAtrasada } from '../lib/prestamoUtils'
 import MultiSelect from '../components/MultiSelect'
 import FechaInput from '../components/FechaInput'
@@ -51,12 +52,14 @@ export default function Dashboard() {
   const [estadosSel, setEstadosSel] = useState(new Set(ESTADOS))
   const [clienteQuery, setClienteQuery] = useState('')
 
+  const { empresaActual } = useEmpresa()
+
   useEffect(() => {
     async function cargar() {
       setCargando(true)
       const [{ data: p }, { data: c }] = await Promise.all([
-        supabase.from('v_prestamo_resumen').select('*'),
-        supabase.from('cuotas').select('id, prestamo_id, numero_cuota, fecha_vencimiento, fecha_pago, monto, estado'),
+        supabase.from('v_prestamo_resumen').select('*').eq('empresa_id', empresaActual?.id),
+        supabase.from('cuotas').select('id, prestamo_id, numero_cuota, fecha_vencimiento, fecha_pago, monto, estado').eq('empresa_id', empresaActual?.id),
       ])
       setPrestamos(p || [])
       setCuotas(c || [])

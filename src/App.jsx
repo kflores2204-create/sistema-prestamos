@@ -5,7 +5,7 @@ import {
   CalendarDays, LogOut, UserCog, ClipboardCheck,
 } from 'lucide-react'
 import { supabase, signOut } from './lib/supabase'
-import { EmpresaProvider } from './lib/EmpresaContext'
+import { EmpresaProvider, useEmpresa } from './lib/EmpresaContext'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Prestamos from './pages/Prestamos'
@@ -67,6 +67,26 @@ function UserProfile({ user }) {
   )
 }
 
+function SelectorEmpresa() {
+  const { empresas, empresaActual, cambiarEmpresa } = useEmpresa()
+  if (!empresaActual) return null
+  if (empresas.length <= 1) {
+    return <div className="empresa-actual" style={{ fontSize: 13, opacity: 0.8, margin: '4px 0 12px' }}>{empresaActual.nombre}</div>
+  }
+  return (
+    <label style={{ display: 'block', margin: '4px 0 12px', fontSize: 13 }}>
+      Empresa
+      <select
+        value={empresaActual.id}
+        onChange={(e) => cambiarEmpresa(e.target.value)}
+        style={{ width: '100%', marginTop: 4 }}
+      >
+        {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+      </select>
+    </label>
+  )
+}
+
 function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
   const location = useLocation()
   const [confirmando, setConfirmando] = useState(false)
@@ -82,6 +102,7 @@ function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
           <img src="/icon-mark.png" alt="" className="sidebar-brand-icon" />
           Sistema de Prestamos
         </h1>
+        <SelectorEmpresa />
         <nav>
           {MODULOS.map(({ to, end, label, icon: Icon }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
@@ -112,6 +133,8 @@ function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
 
 function AppAutenticada({ session }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const { empresaActual } = useEmpresa()
+  const empresaActualId = empresaActual?.id
 
 
   return (
@@ -123,7 +146,7 @@ function AppAutenticada({ session }) {
         user={session.user}
         sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen}
       />
-      <main className="main">
+      <main className="main" key={empresaActualId}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/cobros" element={<Cobros />} />

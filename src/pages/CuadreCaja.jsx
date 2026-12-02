@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { hoyISO, formatFecha, formatFechaHora } from '../lib/prestamoUtils'
 import FechaInput from '../components/FechaInput'
+import { useEmpresa } from '../lib/EmpresaContext'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 
@@ -11,6 +12,7 @@ export default function CuadreCaja() {
   const [fechaDesde, setFechaDesde] = useState(hoyISO())
   const [fechaHasta, setFechaHasta] = useState(hoyISO())
   const [filtroTipo, setFiltroTipo] = useState('todos')
+  const { empresaActual } = useEmpresa()
 
   useEffect(() => {
     async function cargar() {
@@ -25,6 +27,7 @@ export default function CuadreCaja() {
             cliente:clientes!prestamos_cliente_id_fkey(nombre)
           )
         `)
+        .eq('empresa_id', empresaActual?.id)
         .eq('estado', 'Pagado')
         .gte('fecha_pago', fechaDesde)
         .lte('fecha_pago', fechaHasta)
