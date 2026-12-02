@@ -46,7 +46,13 @@ export function fechaCuota(fechaBaseStr, n, frecuencia) {
   if (frecuencia === 'quincenal') {
     f.setDate(f.getDate() + 15 * n)
   } else if (frecuencia === 'mensual') {
+    // Se conserva el dia del mes; si el mes destino es mas corto, se usa su ultimo dia
+    // (31 de enero + 1 mes = 28/29 de febrero, no 3 de marzo).
+    const dia = f.getDate()
+    f.setDate(1)
     f.setMonth(f.getMonth() + n)
+    const ultimoDiaDelMes = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate()
+    f.setDate(Math.min(dia, ultimoDiaDelMes))
   } else {
     f.setDate(f.getDate() + 7 * n) // semanal (default)
   }
