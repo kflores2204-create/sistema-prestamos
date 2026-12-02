@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { hoyISO, formatFecha } from '../lib/prestamoUtils'
+import { useEmpresa } from '../lib/EmpresaContext'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 
 export default function FlujoCajaArequipa() {
+  const { empresaActual } = useEmpresa()
   const [movimientos, setMovimientos] = useState([])
   const [capitalPendiente, setCapitalPendiente] = useState(0)
   const [nuevo, setNuevo] = useState({ fecha: hoyISO(), monto: '', detalle: '' })
@@ -35,8 +37,9 @@ export default function FlujoCajaArequipa() {
   async function agregarGasto(e) {
     e.preventDefault()
     setGuardando(true)
+    if (!empresaActual) { setGuardando(false); return alert('No hay empresa activa. Recarga la pagina.') }
     await supabase.from('flujo_caja_arequipa').insert({
-      fecha: nuevo.fecha, monto: -Math.abs(Number(nuevo.monto)), detalle: nuevo.detalle,
+      empresa_id: empresaActual.id, fecha: nuevo.fecha, monto: -Math.abs(Number(nuevo.monto)), detalle: nuevo.detalle,
     })
     setNuevo({ fecha: hoyISO(), monto: '', detalle: '' })
     setGuardando(false)

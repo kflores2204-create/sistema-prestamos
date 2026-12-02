@@ -5,8 +5,10 @@ import { supabase } from '../lib/supabase'
 import { FRECUENCIAS, fechaCuota, hoyISO } from '../lib/prestamoUtils'
 import FechaInput from '../components/FechaInput'
 import BuscadorPersona from '../components/BuscadorPersona'
+import { useEmpresa } from '../lib/EmpresaContext'
 
 export default function NuevoPrestamo() {
+  const { empresaActual } = useEmpresa()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const cuentaPreseleccionada = searchParams.get('cuenta')
@@ -58,7 +60,7 @@ export default function NuevoPrestamo() {
     if (porNombre) return porNombre.id
 
     const { data: nuevo, error } = await supabase
-      .from('clientes').insert({ dni: dni || null, nombre: nombre.trim(), tipo_documento: tipoDocumento || 'DNI' }).select().single()
+      .from('clientes').insert({ empresa_id: empresaActual?.id, dni: dni || null, nombre: nombre.trim(), tipo_documento: tipoDocumento || 'DNI' }).select().single()
     if (error) throw error
     return nuevo.id
   }
@@ -67,6 +69,7 @@ export default function NuevoPrestamo() {
     e.preventDefault()
     setEstado({ cargando: true, mensaje: '', error: false })
     try {
+      if (!empresaActual) throw new Error('No hay empresa activa. Recarga la pagina.')
       const cuentaRow = cuentasDisponibles.find((c) => c.nombre === cuenta)
       if (!cuentaRow) throw new Error('Selecciona una cuenta valida.')
 
@@ -81,7 +84,7 @@ export default function NuevoPrestamo() {
       const { data: prestamo, error: errPrestamo } = await supabase
         .from('prestamos')
         .insert({
-          codigo, cuenta_id: cuentaRow.id, cliente_id: clienteId, aval_id: avalId,
+          empresa_id: empresaActual.id, codigo, cuenta_id: cuentaRow.id, cliente_id: clienteId, aval_id: avalId,
           fecha_prestamo: fecha, capital: Number(capital),
           tasa_interes: Number(tasa), num_cuotas: Number(cuotas),
           frecuencia, recargo_pct: tieneRecargo ? Number(recargoPct) / 100 : null,
@@ -95,7 +98,7 @@ export default function NuevoPrestamo() {
         nuevasCuotas.push({
           prestamo_id: prestamo.id, numero_cuota: n,
           fecha_vencimiento: fechaCuota(fecha, n, frecuencia),
-          monto: prestamo.monto_cuota, estado: 'Pendiente',
+          monto: prestamo.monto_cuota, estado: 'Pendiente', empresa_id: empresaActual.id,
         })
       }
       const { error: errCuotas } = await supabase.from('cuotas').insert(nuevasCuotas)

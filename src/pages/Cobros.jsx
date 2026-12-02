@@ -27,7 +27,7 @@ export default function Cobros() {
     const { data } = await supabase
       .from('cuotas')
       .select(`
-        id, numero_cuota, fecha_vencimiento, monto, estado,
+        id, numero_cuota, fecha_vencimiento, monto, estado, empresa_id,
         prestamos (
           id, codigo, num_cuotas, recargo_pct, capital, interes_generado,
           cuenta:cuentas(nombre),
