@@ -1,14 +1,18 @@
 import { supabase } from './supabase'
 import { hoyISO, recargoPorPago } from './prestamoUtils'
 
-// Cache en memoria del id de la cuenta "Intereses" (evita una consulta extra en cada pago).
-let cuentaInteresesId
+// Cache en memoria del id de la cuenta "Intereses" POR EMPRESA (evita una
+// consulta extra en cada pago). Antes buscaba "Intereses" sin filtrar empresa.
+const cuentaInteresesPorEmpresa = new Map()
 
-async function obtenerCuentaInteresesId() {
-  if (cuentaInteresesId !== undefined) return cuentaInteresesId
-  const { data } = await supabase.from('cuentas').select('id').eq('nombre', 'Intereses').maybeSingle()
-  cuentaInteresesId = data?.id || null
-  return cuentaInteresesId
+async function obtenerCuentaInteresesId(empresaId) {
+  if (!empresaId) throw new Error('La cuota no tiene empresa_id: no se puede registrar el recargo.')
+  if (cuentaInteresesPorEmpresa.has(empresaId)) return cuentaInteresesPorEmpresa.get(empresaId)
+  const { data } = await supabase.from('cuentas').select('id')
+    .eq('nombre', 'Intereses').eq('empresa_id', empresaId).maybeSingle()
+  const id = data?.id || null
+  cuentaInteresesPorEmpresa.set(empresaId, id)
+  return id
 }
 
 /**
@@ -74,9 +78,10 @@ export async function cambiarEstadoCuotaConAuditoria(
 
     let movimientoId = null
     if (montoRecargo > 0) {
-      const cuentaId = await obtenerCuentaInteresesId()
+      const cuentaId = await obtenerCuentaInteresesId(cuota.empresa_id)
       if (cuentaId) {
         const { data: mov } = await supabase.from('movimientos_caja').insert({
+          empresa_id: cuota.empresa_id,
           cuenta_id: cuentaId,
           // el ingreso del recargo se fecha el dia REAL del pago, no el dia del registro
           fecha: fechaPago,

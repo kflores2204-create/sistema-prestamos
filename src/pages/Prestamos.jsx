@@ -9,6 +9,7 @@ import BuscadorFiltro from '../components/BuscadorFiltro'
 import EstadoSelect from '../components/EstadoSelect'
 import FechaInput from '../components/FechaInput'
 import PagoModal from '../components/PagoModal'
+import { useEmpresa } from '../lib/EmpresaContext'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 const fechaCorta = formatFecha
@@ -17,6 +18,7 @@ const toDateInput = (d) => String(d).slice(0, 10)
 const ESTADOS = ['ACTIVO', 'EN PROCESO', 'ATRASADO', 'FINALIZADO']
 
 export default function Prestamos() {
+  const { empresaActual } = useEmpresa()
   const { cuenta } = useParams()
   const [prestamos, setPrestamos] = useState([])
   const [filtroEstados, setFiltroEstados] = useState(new Set(ESTADOS))
@@ -152,6 +154,7 @@ export default function Prestamos() {
             estado: 'Pendiente',
             fecha_pago: null, pagado_en: null, pagado_por: null,
             monto_recargo: 0, movimiento_recargo_id: null,
+            empresa_id: empresaActual?.id,
           })
         } else if (existente.estado !== 'Pagado') {
           // 2. Pendientes: se actualizan en el sitio (no se borran).

@@ -4,6 +4,7 @@ import { ChevronLeft, Pencil, Trash2, Download } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { hoyISO, formatFecha } from '../lib/prestamoUtils'
 import FechaInput from '../components/FechaInput'
+import { useEmpresa } from '../lib/EmpresaContext'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 
@@ -13,6 +14,7 @@ const esRecargo = (m, protegidos) =>
   (m.detalle || '').startsWith('Recargo por atraso') || protegidos.has(m.id)
 
 export default function FlujoCaja() {
+  const { empresaActual } = useEmpresa()
   const { cuenta: cuentaNombre } = useParams()
   const [cuenta, setCuenta] = useState(null)
   const [movimientos, setMovimientos] = useState([])
@@ -62,9 +64,11 @@ export default function FlujoCaja() {
     e.preventDefault()
     setGuardando(true)
     const monto = nuevo.tipo === 'ingreso' ? Math.abs(Number(nuevo.monto)) : -Math.abs(Number(nuevo.monto))
-    await supabase.from('movimientos_caja').insert({
-      cuenta_id: cuenta.id, fecha: nuevo.fecha, monto, detalle: nuevo.detalle,
+    if (!empresaActual) { setGuardando(false); return alert('No hay empresa activa. Recarga la pagina.') }
+    const { error } = await supabase.from('movimientos_caja').insert({
+      empresa_id: empresaActual.id, cuenta_id: cuenta.id, fecha: nuevo.fecha, monto, detalle: nuevo.detalle,
     })
+    if (error) { setGuardando(false); return alert('Error al agregar: ' + error.message) }
     setNuevo({ fecha: hoyISO(), tipo: 'egreso', monto: '', detalle: '' })
     setGuardando(false)
     cargar()

@@ -4,6 +4,7 @@ import { buscarNombrePorDni, buscarRazonSocialPorRuc } from '../lib/identidad'
 import Modal from './Modal'
 import TipoDocumentoInput from './TipoDocumentoInput'
 import FechaInput from './FechaInput'
+import { useEmpresa } from '../lib/EmpresaContext'
 
 /**
  * Clasifica lo que ya se escribio en el buscador antes de abrir el modal.
@@ -65,6 +66,7 @@ function formDesdeCliente(c) {
  *  onCreado: (cliente) => void  -> se llama con la fila creada o actualizada
  */
 export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClose, onCreado }) {
+  const { empresaActual } = useEmpresa()
   const esEdicion = !!clienteInicial
   const [form, setForm] = useState(() => esEdicion ? formDesdeCliente(clienteInicial) : formVacio(nombreInicial))
   const [existenteId, setExistenteId] = useState(clienteInicial?.id || null)
@@ -155,7 +157,7 @@ export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClo
     }
     const { data, error: err } = existenteId
       ? await supabase.from('clientes').update(payload).eq('id', existenteId).select().single()
-      : await supabase.from('clientes').insert(payload).select().single()
+      : await supabase.from('clientes').insert({ ...payload, empresa_id: empresaActual?.id }).select().single()
     setGuardando(false)
     if (err) {
       setError(err.code === '23505' ? 'Ya existe un cliente con ese documento.' : 'Error al guardar: ' + err.message)

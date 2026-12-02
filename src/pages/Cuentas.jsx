@@ -4,6 +4,7 @@ import { Plus, Landmark, ArrowRight, Pencil } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { hoyISO, formatFecha } from '../lib/prestamoUtils'
 import FechaInput from '../components/FechaInput'
+import { useEmpresa } from '../lib/EmpresaContext'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 
@@ -76,6 +77,7 @@ function FormCuenta({ inicial, onGuardar, onCancelar, cuentas, guardando }) {
 }
 
 export default function Cuentas() {
+  const { empresaActual } = useEmpresa()
   const [cuentas, setCuentas] = useState(null)
   const [mostrarForm, setMostrarForm] = useState(false)
   const [editando, setEditando] = useState(null)
@@ -94,7 +96,8 @@ export default function Cuentas() {
   async function crear(valores) {
     setGuardando(true)
     setError('')
-    const { error } = await supabase.from('cuentas').insert(valores)
+    if (!empresaActual) { setError('No hay empresa activa. Recarga la pagina.'); setGuardando(false); return }
+    const { error } = await supabase.from('cuentas').insert({ ...valores, empresa_id: empresaActual.id })
     if (error) setError(error.message)
     else { setMostrarForm(false); cargar() }
     setGuardando(false)
