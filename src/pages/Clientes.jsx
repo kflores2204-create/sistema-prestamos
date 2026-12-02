@@ -4,6 +4,7 @@ import { formatFecha } from '../lib/prestamoUtils'
 import { History, Pencil, Merge, UserPlus } from 'lucide-react'
 import PrestamoDetalleDrawer from '../components/PrestamoDetalleDrawer'
 import ClienteModalCrear from '../components/ClienteModalCrear'
+import { useEmpresa } from '../lib/EmpresaContext'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 const fechaCorta = formatFecha
@@ -22,9 +23,11 @@ export default function Clientes() {
   const [creando, setCreando] = useState(false)
   const [prestamoDrawerId, setPrestamoDrawerId] = useState(null)
 
+  const { empresaActual } = useEmpresa()
+
   async function cargar() {
-    const { data: cl } = await supabase.from('clientes').select('id, dni, nombre').order('nombre')
-    const { data: pr } = await supabase.from('prestamos').select('cliente_id, codigo')
+    const { data: cl } = await supabase.from('clientes').select('id, dni, nombre').eq('empresa_id', empresaActual?.id).order('nombre')
+    const { data: pr } = await supabase.from('prestamos').select('cliente_id, codigo').eq('empresa_id', empresaActual?.id)
     const codigosPorCliente = {}
     for (const p of pr || []) {
       (codigosPorCliente[p.cliente_id] ||= []).push(p.codigo)

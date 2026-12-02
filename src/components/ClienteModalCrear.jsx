@@ -93,7 +93,7 @@ export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClo
     if (!esDni && !esRuc) return
 
     // 1. Revisamos si ese numero ya pertenece a algun cliente.
-    const { data: existente } = await supabase.from('clientes').select('*').eq('dni', valor).maybeSingle()
+    const { data: existente } = await supabase.from('clientes').select('*').eq('empresa_id', empresaActual?.id).eq('dni', valor).maybeSingle()
     if (existente && existente.id !== registroId.current) {
       if (esEdicion) {
         // Editando: el documento es de OTRO cliente. Avisamos, no secuestramos.

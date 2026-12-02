@@ -26,7 +26,7 @@ export default function FlujoCaja() {
   const [edicion, setEdicion] = useState({ fecha: '', tipo: 'egreso', monto: '', detalle: '' })
 
   async function cargar() {
-    const { data: c } = await supabase.from('v_saldo_cuentas').select('*').eq('nombre', cuentaNombre).single()
+    const { data: c } = await supabase.from('v_saldo_cuentas').select('*').eq('empresa_id', empresaActual?.id).eq('nombre', cuentaNombre).single()
     setCuenta(c)
     if (c) {
       const { data: mov } = await supabase

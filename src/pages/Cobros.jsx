@@ -4,6 +4,7 @@ import { montoConRecargo, estaAtrasada, hoyISO, formatFecha } from '../lib/prest
 import { cambiarEstadoCuotaConAuditoria } from '../lib/cuotaPagos'
 import FechaInput from '../components/FechaInput'
 import PagoModal from '../components/PagoModal'
+import { useEmpresa } from '../lib/EmpresaContext'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 
@@ -21,6 +22,7 @@ export default function Cobros() {
   const [cuotas, setCuotas] = useState([])
   const [cargando, setCargando] = useState(false)
   const [pagando, setPagando] = useState(null)
+  const { empresaActual } = useEmpresa()
 
   async function cargar() {
     setCargando(true)
@@ -34,6 +36,7 @@ export default function Cobros() {
           cliente:clientes!prestamos_cliente_id_fkey(nombre, dni)
         )
       `)
+      .eq('empresa_id', empresaActual?.id)
       .eq('estado', 'Pendiente')
       .lte('fecha_vencimiento', fecha)
       .order('fecha_vencimiento', { ascending: true })
