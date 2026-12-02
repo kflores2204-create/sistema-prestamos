@@ -31,11 +31,15 @@ describe('fechaCuota', () => {
     expect(fechaCuota('2026-12-10', 4, 'semanal')).toBe('2027-01-07')
   })
 
-  // BUG CONOCIDO, documentado y no corregido todavia: setMonth desborda en meses
-  // mas cortos (31 de enero + 1 mes = "31 de febrero" = 3 de marzo). Corregirlo
-  // cambia las fechas de prestamos ya existentes, asi que se decide aparte.
-  it.fails('mensual desde el 31 de enero cae el ultimo dia de febrero (bug conocido)', () => {
+  // Corregido: en meses mas cortos se usa el ultimo dia del mes, no se desborda.
+  it('mensual desde el 31 de enero cae el ultimo dia de febrero', () => {
     expect(fechaCuota('2026-01-31', 1, 'mensual')).toBe('2026-02-28')
+    expect(fechaCuota('2026-01-31', 2, 'mensual')).toBe('2026-03-31')
+    expect(fechaCuota('2026-03-31', 1, 'mensual')).toBe('2026-04-30')
+  })
+
+  it('mensual en anio bisiesto usa 29 de febrero', () => {
+    expect(fechaCuota('2028-01-31', 1, 'mensual')).toBe('2028-02-29')
   })
 })
 
