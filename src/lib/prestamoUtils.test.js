@@ -6,6 +6,7 @@ import {
   diasAtraso,
   atrasadaAlPagar,
   formatFecha,
+  fechasDiasSemana,
 } from './prestamoUtils'
 
 afterEach(() => {
@@ -13,6 +14,10 @@ afterEach(() => {
 })
 
 describe('fechaCuota', () => {
+  it('no calcula dias_semana con fechaCuota (usar fechasDiasSemana)', () => {
+    expect(() => fechaCuota('2026-12-02', 1, 'dias_semana')).toThrow()
+  })
+
   it('semanal suma 7 dias por cuota', () => {
     expect(fechaCuota('2026-11-01', 1, 'semanal')).toBe('2026-11-08')
     expect(fechaCuota('2026-11-01', 3, 'semanal')).toBe('2026-11-22')
@@ -31,11 +36,15 @@ describe('fechaCuota', () => {
     expect(fechaCuota('2026-12-10', 4, 'semanal')).toBe('2027-01-07')
   })
 
-  // BUG CONOCIDO, documentado y no corregido todavia: setMonth desborda en meses
-  // mas cortos (31 de enero + 1 mes = "31 de febrero" = 3 de marzo). Corregirlo
-  // cambia las fechas de prestamos ya existentes, asi que se decide aparte.
-  it.fails('mensual desde el 31 de enero cae el ultimo dia de febrero (bug conocido)', () => {
+  // Corregido: en meses mas cortos se usa el ultimo dia del mes, no se desborda.
+  it('mensual desde el 31 de enero cae el ultimo dia de febrero', () => {
     expect(fechaCuota('2026-01-31', 1, 'mensual')).toBe('2026-02-28')
+    expect(fechaCuota('2026-01-31', 2, 'mensual')).toBe('2026-03-31')
+    expect(fechaCuota('2026-03-31', 1, 'mensual')).toBe('2026-04-30')
+  })
+
+  it('mensual en anio bisiesto usa 29 de febrero', () => {
+    expect(fechaCuota('2028-01-31', 1, 'mensual')).toBe('2028-02-29')
   })
 })
 
@@ -92,5 +101,32 @@ describe('formatFecha', () => {
     expect(formatFecha('2026-11-21')).toBe('21/11/2026')
     expect(formatFecha('2026-11-21T10:00:00Z')).toBe('21/11/2026')
     expect(formatFecha(null)).toBe('')
+  })
+})
+
+describe('fechasDiasSemana', () => {
+  it('miercoles y domingo durante 4 semanas da 8 cuotas en orden', () => {
+    expect(fechasDiasSemana('2026-12-02', [3, 0], 4)).toEqual([
+      '2026-12-02', '2026-12-06', '2026-12-09', '2026-12-13',
+      '2026-12-16', '2026-12-20', '2026-12-23', '2026-12-27',
+    ])
+  })
+
+  it('si la fecha base no es un dia elegido, empieza en el siguiente dia elegido', () => {
+    // 2026-12-03 es jueves: el primer dia elegido (miercoles o domingo) es el domingo 06/12
+    expect(fechasDiasSemana('2026-12-03', [3, 0], 1)).toEqual(['2026-12-06', '2026-12-09'])
+  })
+
+  it('ignora dias repetidos', () => {
+    expect(fechasDiasSemana('2026-12-02', [3, 3], 2)).toEqual(['2026-12-02', '2026-12-09'])
+  })
+
+  it('rechaza dias invalidos o lista vacia', () => {
+    expect(() => fechasDiasSemana('2026-12-02', [], 4)).toThrow()
+    expect(() => fechasDiasSemana('2026-12-02', [7], 4)).toThrow()
+  })
+
+  it('rechaza semanas no validas', () => {
+    expect(() => fechasDiasSemana('2026-12-02', [3], 0)).toThrow()
   })
 })

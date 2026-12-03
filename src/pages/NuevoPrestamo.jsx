@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { FRECUENCIAS, fechaCuota, hoyISO } from '../lib/prestamoUtils'
+import { FRECUENCIAS, DIAS_SEMANA, fechaCuota, fechasDiasSemana, hoyISO } from '../lib/prestamoUtils'
 import FechaInput from '../components/FechaInput'
 import BuscadorPersona from '../components/BuscadorPersona'
 import { useEmpresa } from '../lib/EmpresaContext'
@@ -20,6 +20,8 @@ export default function NuevoPrestamo() {
   const [tasa, setTasa] = useState('0.2')
   const [cuotas, setCuotas] = useState('4')
   const [frecuencia, setFrecuencia] = useState('semanal')
+  const [diasSemana, setDiasSemana] = useState([])
+  const [semanas, setSemanas] = useState('4')
   const [tieneRecargo, setTieneRecargo] = useState(false)
   const [recargoPct, setRecargoPct] = useState('5')
 
@@ -34,6 +36,16 @@ export default function NuevoPrestamo() {
 
   const [personas, setPersonas] = useState([])
   const [estado, setEstado] = useState({ cargando: false, mensaje: '', error: false })
+
+  // Fechas de cada cuota segun la frecuencia elegida (vacio si la configuracion aun no es valida).
+  let fechasCuotas = []
+  try {
+    fechasCuotas = frecuencia === 'dias_semana'
+      ? fechasDiasSemana(fecha, diasSemana, Number(semanas))
+      : Array.from({ length: Number(cuotas) }, (_, i) => fechaCuota(fecha, i + 1, frecuencia))
+  } catch {
+    fechasCuotas = []
+  }
 
   useEffect(() => {
     supabase.from('clientes').select('id, dni, nombre, tipo_documento').order('nombre').then(({ data }) => setPersonas(data || []))
@@ -72,6 +84,7 @@ export default function NuevoPrestamo() {
       if (!empresaActual) throw new Error('No hay empresa activa. Recarga la pagina.')
       const cuentaRow = cuentasDisponibles.find((c) => c.nombre === cuenta)
       if (!cuentaRow) throw new Error('Selecciona una cuenta valida.')
+      if (fechasCuotas.length === 0) throw new Error('Revisa la frecuencia: elige dias de pago y numero de semanas, o numero de cuotas.')
 
       const clienteId = await resolverPersona(clienteDni, clienteNombre, clienteTipoDoc)
       let avalId = null
@@ -86,18 +99,19 @@ export default function NuevoPrestamo() {
         .insert({
           empresa_id: empresaActual.id, codigo, cuenta_id: cuentaRow.id, cliente_id: clienteId, aval_id: avalId,
           fecha_prestamo: fecha, capital: Number(capital),
-          tasa_interes: Number(tasa), num_cuotas: Number(cuotas),
-          frecuencia, recargo_pct: tieneRecargo ? Number(recargoPct) / 100 : null,
+          tasa_interes: Number(tasa), num_cuotas: fechasCuotas.length,
+          frecuencia, dias_semana: frecuencia === 'dias_semana' ? diasSemana : null,
+          recargo_pct: tieneRecargo ? Number(recargoPct) / 100 : null,
         })
         .select()
         .single()
       if (errPrestamo) throw errPrestamo
 
       const nuevasCuotas = []
-      for (let n = 1; n <= Number(cuotas); n++) {
+      for (let n = 1; n <= fechasCuotas.length; n++) {
         nuevasCuotas.push({
           prestamo_id: prestamo.id, numero_cuota: n,
-          fecha_vencimiento: fechaCuota(fecha, n, frecuencia),
+          fecha_vencimiento: fechasCuotas[n - 1],
           monto: prestamo.monto_cuota, estado: 'Pendiente', empresa_id: empresaActual.id,
         })
       }
@@ -158,15 +172,46 @@ export default function NuevoPrestamo() {
           <input className="input" type="number" min="0" step="0.01" required value={tasa} onChange={(e) => setTasa(e.target.value)} />
         </label>
         <label>
-          Numero de cuotas
-          <input className="input" type="number" min="1" max="6" required value={cuotas} onChange={(e) => setCuotas(e.target.value)} />
-        </label>
-        <label>
           Frecuencia de pago
           <select className="input" value={frecuencia} onChange={(e) => setFrecuencia(e.target.value)}>
             {FRECUENCIAS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
           </select>
         </label>
+        {frecuencia !== 'dias_semana' && (
+          <label>
+            Numero de cuotas
+            <input className="input" type="number" min="1" max="6" required value={cuotas} onChange={(e) => setCuotas(e.target.value)} />
+          </label>
+        )}
+        {frecuencia === 'dias_semana' && (
+          <>
+            <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+              <legend style={{ fontSize: 14, marginBottom: 6 }}>Dias de pago</legend>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                {DIAS_SEMANA.map((d) => (
+                  <label key={d.value} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <input
+                      type="checkbox"
+                      checked={diasSemana.includes(d.value)}
+                      onChange={(e) => setDiasSemana((prev) => (
+                        e.target.checked ? [...prev, d.value] : prev.filter((x) => x !== d.value)
+                      ))}
+                    />
+                    {d.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label>
+              Numero de semanas
+              <input className="input" type="number" min="1" max="52" required value={semanas} onChange={(e) => setSemanas(e.target.value)} />
+            </label>
+            <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
+              Cuotas: {fechasCuotas.length}
+              {diasSemana.length === 0 && ' (elige al menos un dia)'}
+            </p>
+          </>
+        )}
 
         <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <input type="checkbox" checked={tieneRecargo} onChange={(e) => setTieneRecargo(e.target.checked)} />
