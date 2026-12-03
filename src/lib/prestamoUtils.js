@@ -2,6 +2,18 @@ export const FRECUENCIAS = [
   { value: 'semanal', label: 'Semanal (cada 7 dias)' },
   { value: 'quincenal', label: 'Quincenal (cada 15 dias)' },
   { value: 'mensual', label: 'Mensual (cada mes)' },
+  { value: 'dias_semana', label: 'Dias fijos de la semana (ej. miercoles y domingo)' },
+]
+
+/** Dias de la semana tal como los devuelve Date.getDay() (0 = domingo). */
+export const DIAS_SEMANA = [
+  { value: 1, label: 'Lunes' },
+  { value: 2, label: 'Martes' },
+  { value: 3, label: 'Miercoles' },
+  { value: 4, label: 'Jueves' },
+  { value: 5, label: 'Viernes' },
+  { value: 6, label: 'Sabado' },
+  { value: 0, label: 'Domingo' },
 ]
 
 /**
@@ -42,6 +54,9 @@ export function formatFecha(fechaStr) {
 
 /** Calcula la fecha de la cuota N a partir de la fecha de prestamo (string YYYY-MM-DD) y la frecuencia elegida. */
 export function fechaCuota(fechaBaseStr, n, frecuencia) {
+  if (frecuencia === 'dias_semana') {
+    throw new Error('Para dias fijos de la semana usar fechasDiasSemana()')
+  }
   const f = parseFechaLocal(fechaBaseStr)
   if (frecuencia === 'quincenal') {
     f.setDate(f.getDate() + 15 * n)
@@ -57,6 +72,30 @@ export function fechaCuota(fechaBaseStr, n, frecuencia) {
     f.setDate(f.getDate() + 7 * n) // semanal (default)
   }
   return toDateOnly(f)
+}
+
+/**
+ * Fechas de cuota para la modalidad "dias fijos de la semana".
+ * Ejemplo: diasSemana = [3, 0] (miercoles y domingo), semanas = 4 -> 8 cuotas.
+ * Recorre los dias desde la fecha del prestamo (inclusive) y toma solo los dias
+ * elegidos, hasta completar diasSemana.length * semanas cuotas.
+ */
+export function fechasDiasSemana(fechaBaseStr, diasSemana, semanas) {
+  const dias = [...new Set(diasSemana)].map(Number)
+  if (dias.length === 0 || dias.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) {
+    throw new Error('Los dias de la semana deben ser enteros entre 0 (domingo) y 6 (sabado)')
+  }
+  const total = dias.length * Number(semanas)
+  if (!Number.isInteger(total) || total < 1) {
+    throw new Error('Las semanas deben ser un entero mayor a 0')
+  }
+  const fechas = []
+  const f = parseFechaLocal(fechaBaseStr)
+  while (fechas.length < total) {
+    if (dias.includes(f.getDay())) fechas.push(toDateOnly(f))
+    f.setDate(f.getDate() + 1)
+  }
+  return fechas
 }
 
 /** Una cuota esta atrasada si sigue Pendiente y ya paso su fecha de vencimiento (comparacion por texto, sin Date). */
