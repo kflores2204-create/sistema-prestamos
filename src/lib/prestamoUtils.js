@@ -2,7 +2,7 @@ export const FRECUENCIAS = [
   { value: 'semanal', label: 'Semanal (cada 7 dias)' },
   { value: 'quincenal', label: 'Quincenal (cada 15 dias)' },
   { value: 'mensual', label: 'Mensual (cada mes)' },
-  { value: 'dias_semana', label: 'Días personalizados (ej. miércoles y domingo)' },
+  { value: 'dias_semana', label: 'Días personalizados' },
 ]
 
 /** Dias de la semana tal como los devuelve Date.getDay() (0 = domingo). */
