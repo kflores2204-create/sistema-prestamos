@@ -89,6 +89,10 @@ export default function Prestamos() {
     e.preventDefault()
     setGuardando(true)
     try {
+      // Los prestamos de dias fijos de la semana no se recalculan desde esta pantalla todavia.
+      if (formEdit.frecuencia === 'dias_semana' || expanded.frecuencia === 'dias_semana') {
+        throw new Error('Los prestamos de dias fijos de la semana no se pueden editar desde esta pantalla todavia.')
+      }
       await supabase.from('clientes').update({ nombre: formEdit.cliente }).eq('id', expanded.cliente_id)
 
       const { data: prestamoActualizado, error: errP } = await supabase
@@ -400,7 +404,7 @@ export default function Prestamos() {
                   </label>
                   <label>Frecuencia de pago
                     <select className="input" value={formEdit.frecuencia} onChange={(e) => setFormEdit((f) => ({ ...f, frecuencia: e.target.value }))}>
-                      {FRECUENCIAS.map((fr) => <option key={fr.value} value={fr.value}>{fr.label}</option>)}
+                      {FRECUENCIAS.filter((fr) => fr.value !== 'dias_semana' || formEdit.frecuencia === 'dias_semana').map((fr) => <option key={fr.value} value={fr.value}>{fr.label}</option>)}
                     </select>
                   </label>
                   <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
