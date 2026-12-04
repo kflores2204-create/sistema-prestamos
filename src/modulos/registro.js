@@ -21,14 +21,14 @@
 // (RLS) y en el servidor, nunca en el menu.
 import {
   LayoutDashboard, Landmark, CalendarDays, Wallet, ClipboardCheck,
-  Users, UserCog, HandCoins, Receipt, Building2, Store, ShieldCheck, UsersRound,
+  Users, UserCog, HandCoins, Receipt, Settings, Store, ShieldCheck, UsersRound,
 } from 'lucide-react'
 
 export const AREAS = [
   { id: 'resumen', nombre: 'Resumen' },
   { id: 'operacion', nombre: 'Operación' },
   { id: 'terceros', nombre: 'Clientes' },
-  { id: 'administracion', nombre: 'Administración' },
+  { id: 'configuracion', nombre: 'Configuración' },
 ]
 
 export const PAQUETES_POR_DEFECTO = ['nucleo', 'prestamos']
@@ -37,7 +37,9 @@ export const MODULOS = [
   {
     id: 'dashboard', area: 'resumen', paquete: 'nucleo',
     nombre: 'Dashboard', icono: LayoutDashboard,
-    ruta: '/', exacta: true, vista: 'Dashboard',
+    submodulos: [
+      { id: 'dashboard-general', nombre: 'Dashboard', icono: LayoutDashboard, ruta: '/', exacta: true, vista: 'Dashboard' },
+    ],
   },
   {
     id: 'prestamos', area: 'operacion', paquete: 'prestamos',
@@ -67,22 +69,20 @@ export const MODULOS = [
   {
     id: 'clientes', area: 'terceros', paquete: 'nucleo',
     nombre: 'Clientes', icono: Users,
-    ruta: '/clientes', vista: 'Clientes',
-  },
-  {
-    id: 'equipo', area: 'administracion', paquete: 'nucleo',
-    nombre: 'Equipo', icono: UserCog,
-    ruta: '/equipo', vista: 'Equipo', roles: ['admin'],
-  },
-  {
-    // Organizacion > empresa > local, roles y permisos. Paquete 'tenencia': solo aparece donde la
-    // base de datos ya tiene la migracion 0003 (hoy: demo). Ver paquetesActivos.
-    id: 'organizacion', area: 'administracion', paquete: 'tenencia',
-    nombre: 'Organización', icono: Building2, roles: ['admin'],
     submodulos: [
-      { id: 'locales', nombre: 'Locales', icono: Store, ruta: '/locales', vista: 'Locales' },
-      { id: 'roles', nombre: 'Roles y permisos', icono: ShieldCheck, ruta: '/roles', vista: 'Roles' },
-      { id: 'miembros', nombre: 'Miembros', icono: UsersRound, ruta: '/miembros', vista: 'Miembros' },
+      { id: 'clientes-lista', nombre: 'Clientes', icono: Users, ruta: '/clientes', vista: 'Clientes' },
+    ],
+  },
+  {
+    // Todo modulo es un grupo desplegable con sus submodulos. Los de Organizacion (Locales, Roles,
+    // Miembros) llevan paquete 'tenencia': solo aparecen donde la base ya tiene la migracion 0003 (hoy: demo).
+    id: 'configuraciones', area: 'configuracion', paquete: 'nucleo',
+    nombre: 'Configuraciones', icono: Settings, roles: ['admin'],
+    submodulos: [
+      { id: 'equipo', nombre: 'Equipo', icono: UserCog, ruta: '/equipo', vista: 'Equipo' },
+      { id: 'locales', nombre: 'Locales', icono: Store, ruta: '/locales', vista: 'Locales', paquete: 'tenencia' },
+      { id: 'roles', nombre: 'Roles y permisos', icono: ShieldCheck, ruta: '/roles', vista: 'Roles', paquete: 'tenencia' },
+      { id: 'miembros', nombre: 'Miembros', icono: UsersRound, ruta: '/miembros', vista: 'Miembros', paquete: 'tenencia' },
     ],
   },
 ]
@@ -115,7 +115,7 @@ export function menuPara(ctx) {
         .filter((m) => m.area === area.id && puedeVer(m, ctx))
         .map((m) => {
           if (!m.submodulos) return m
-          const submodulos = m.submodulos.filter((s) => puedeVer({ paquete: m.paquete, ...s }, ctx))
+          const submodulos = m.submodulos.filter((s) => puedeVer({ paquete: m.paquete, roles: m.roles, ...s }, ctx))
           return { ...m, submodulos }
         })
         .filter((m) => !m.submodulos || m.submodulos.length > 0)
@@ -129,7 +129,7 @@ export function todasLasRutas() {
   const rutas = []
   for (const m of MODULOS) {
     const hojas = m.submodulos
-      ? m.submodulos.map((s) => ({ ...s, paquete: m.paquete, roles: s.roles ?? m.roles, moduloId: m.id }))
+      ? m.submodulos.map((s) => ({ ...s, paquete: s.paquete ?? m.paquete, roles: s.roles ?? m.roles, moduloId: m.id }))
       : [{ ...m, moduloId: m.id }]
     for (const h of hojas) {
       const entrada = { paquete: h.paquete, roles: h.roles }

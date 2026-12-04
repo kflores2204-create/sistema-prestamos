@@ -61,6 +61,23 @@ describe('registro de modulos', () => {
   })
 })
 
+describe('estructura', () => {
+  it('todo modulo es un grupo con submodulos', () => {
+    for (const m of MODULOS) expect(m.submodulos?.length, m.id).toBeGreaterThan(0)
+  })
+  it('Equipo vive dentro de Configuraciones y el area se llama Configuración', () => {
+    const conf = MODULOS.find((m) => m.id === 'configuraciones')
+    expect(conf.submodulos.map((s) => s.nombre)).toContain('Equipo')
+    expect(menuPara(ctxAdmin).map((a) => a.area.nombre)).toContain('Configuración')
+    expect(menuPara(ctxAdmin).map((a) => a.area.nombre)).not.toContain('Administración')
+  })
+  it('un submodulo con su propio paquete no hereda el del modulo', () => {
+    const r = todasLasRutas().find((x) => x.ruta === '/locales')
+    expect(r.paquete).toBe('tenencia')
+    expect(todasLasRutas().find((x) => x.ruta === '/equipo').paquete).toBe('nucleo')
+  })
+})
+
 describe('rutas activas', () => {
   it('reconoce rutas con parametros', () => {
     expect(coincideRuta('/prestamos/:cuenta', '/prestamos/Caja%20Arequipa')).toBe(true)
@@ -79,7 +96,7 @@ describe('rutas activas', () => {
   })
 
   it('el Dashboard solo se resalta en la raiz', () => {
-    const dash = MODULOS.find((m) => m.id === 'dashboard')
+    const dash = MODULOS.find((m) => m.id === 'dashboard').submodulos[0]
     expect(hojaActiva(dash, '/')).toBe(true)
     expect(hojaActiva(dash, '/clientes')).toBe(false)
   })

@@ -44,17 +44,36 @@ function UserProfile({ user }) {
 
 function SelectorEmpresa() {
   const { empresas, empresaActual, cambiarEmpresa } = useEmpresa()
+  const [abierto, setAbierto] = useState(false)
   if (!empresaActual) return null
   if (empresas.length <= 1) {
     return <div className="empresa-actual">{empresaActual.nombre}</div>
   }
+  // Lista desplegable DENTRO del panel del menu (empuja el contenido), no una ventana flotante del navegador
   return (
-    <label className="empresa-selector">
-      Empresa
-      <select value={empresaActual.id} onChange={(e) => cambiarEmpresa(e.target.value)}>
-        {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-      </select>
-    </label>
+    <div className="empresa-selector">
+      <button
+        type="button" className="empresa-selector-boton"
+        aria-haspopup="listbox" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}
+      >
+        <span className="empresa-selector-nombre">{empresaActual.nombre}</span>
+        <ChevronDown size={16} className={`nav-chevron ${abierto ? 'open' : ''}`} />
+      </button>
+      {abierto && (
+        <ul className="empresa-selector-lista" role="listbox" aria-label="Empresa">
+          {empresas.map((e) => (
+            <li key={e.id} role="option" aria-selected={e.id === empresaActual.id}>
+              <button
+                type="button" className={e.id === empresaActual.id ? 'activo' : ''}
+                onClick={() => { cambiarEmpresa(e.id); setAbierto(false) }}
+              >
+                {e.nombre}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
