@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { LogOut, ChevronDown, Search } from 'lucide-react'
+import { LogOut, ChevronDown, Search, LifeBuoy } from 'lucide-react'
 import { signOut } from '../lib/supabase'
 import { useEmpresa } from '../lib/EmpresaContext'
 import { menuPara, filtrarMenu, paquetesActivos, hojaActiva } from '../modulos/registro'
@@ -22,23 +22,61 @@ function ConfirmModal({ titulo, mensaje, onCancelar, onConfirmar }) {
   )
 }
 
-function UserProfile({ user }) {
+function PerfilModal({ user, empresa, onCerrar }) {
+  const meta = user?.user_metadata || {}
+  const filas = [
+    ['Nombre', meta.full_name || meta.name || '—'],
+    ['Correo', user?.email || '—'],
+    ['Negocio', empresa?.nombre || '—'],
+    ['Rol', empresa?.rol === 'admin' ? 'Administrador' : (empresa?.rol || '—')],
+  ]
+  return (
+    <div className="modal-backdrop" onClick={onCerrar}>
+      <div className="confirm-modal" onClick={(e) => e.stopPropagation()}>
+        <h3>Mi perfil</h3>
+        <dl style={{ margin: '0 0 20px', fontSize: 14 }}>
+          {filas.map(([k, v]) => (
+            <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+              <dt style={{ color: 'var(--muted)' }}>{k}</dt>
+              <dd style={{ margin: 0, textAlign: 'right', wordBreak: 'break-word' }}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="confirm-modal-actions"><button className="btn" onClick={onCerrar}>Cerrar</button></div>
+      </div>
+    </div>
+  )
+}
+
+function SoporteModal({ onCerrar }) {
+  return (
+    <div className="modal-backdrop" onClick={onCerrar}>
+      <div className="confirm-modal" onClick={(e) => e.stopPropagation()}>
+        <h3>Soporte</h3>
+        <p>El canal de soporte estará disponible pronto. Mientras tanto, escribe a quien administra tu sistema.</p>
+        <div className="confirm-modal-actions"><button className="btn" onClick={onCerrar}>Entendido</button></div>
+      </div>
+    </div>
+  )
+}
+
+function UserProfile({ user, onClick }) {
   const meta = user?.user_metadata || {}
   const nombre = meta.full_name || meta.name || 'Usuario'
   const email = user?.email || ''
   const iniciales = nombre.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
 
   return (
-    <div className="user-profile">
+    <button type="button" className="user-profile user-profile-btn" onClick={onClick} aria-label="Abrir mi perfil">
       {meta.avatar_url
-        ? <img className="user-profile-avatar" src={meta.avatar_url} alt={nombre} referrerPolicy="no-referrer" />
+        ? <img className="user-profile-avatar" src={meta.avatar_url} alt="" referrerPolicy="no-referrer" />
         : <div className="user-profile-avatar user-profile-avatar-fallback">{iniciales}</div>
       }
       <div className="user-profile-info">
         <div className="user-profile-name">{nombre}</div>
         <div className="user-profile-email">{email}</div>
       </div>
-    </div>
+    </button>
   )
 }
 
@@ -121,6 +159,9 @@ export default function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
   const location = useLocation()
   const { empresaActual } = useEmpresa()
   const [confirmando, setConfirmando] = useState(false)
+  const [verPerfil, setVerPerfil] = useState(false)
+  const [verSoporte, setVerSoporte] = useState(false)
+  const urlSoporte = import.meta.env.VITE_SOPORTE_URL || ''
   const [busqueda, setBusqueda] = useState('')
   const [abierto, setAbierto] = useState(null) // un modulo desplegado a la vez
 
@@ -175,13 +216,18 @@ export default function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
           ))}
         </nav>
         <div className="sidebar-footer">
-          <UserProfile user={user} />
+          <UserProfile user={user} onClick={() => setVerPerfil(true)} />
+          {urlSoporte
+            ? <a className="btn secondary" style={{ width: '100%' }} href={urlSoporte} target="_blank" rel="noopener noreferrer"><LifeBuoy size={16} strokeWidth={2.4} /> Soporte</a>
+            : <button className="btn secondary" style={{ width: '100%' }} onClick={() => setVerSoporte(true)}><LifeBuoy size={16} strokeWidth={2.4} /> Soporte</button>}
           <button className="btn secondary" style={{ width: '100%' }} onClick={() => setConfirmando(true)}>
             <LogOut size={16} strokeWidth={2.4} />
             Cerrar sesion
           </button>
         </div>
       </aside>
+      {verPerfil && <PerfilModal user={user} empresa={empresaActual} onCerrar={() => setVerPerfil(false)} />}
+      {verSoporte && <SoporteModal onCerrar={() => setVerSoporte(false)} />}
       {confirmando && (
         <ConfirmModal
           titulo="Cerrar sesion"

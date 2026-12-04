@@ -42,9 +42,13 @@ body {
   padding: 20px 12px;
   flex-shrink: 0;
   display: flex; flex-direction: column;
-  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden;
 }
-.sidebar nav { flex: 1; }
+/* el menu hace scroll por su cuenta; el pie (perfil, soporte, cerrar sesion) queda siempre a la vista */
+.sidebar nav { flex: 1; min-height: 0; overflow-y: auto; }
+.sidebar-footer { flex-shrink: 0; }
+.user-profile-btn { background: none; border: 0; width: 100%; text-align: left; cursor: pointer; border-radius: 8px; font: inherit; }
+.user-profile-btn:hover { background: var(--surface-2); }
 .sidebar h1 { font-size: 15px; font-weight: 700; margin: 0 0 20px; padding: 0 8px; color: var(--ink); }
 .sidebar-brand { display: flex; align-items: center; gap: 10px; }
 .sidebar-brand-icon { width: 30px; height: 30px; flex-shrink: 0; }
@@ -192,7 +196,7 @@ body {
   .app-shell { flex-direction: column; }
 
   .sidebar {
-    position: fixed; top: 0; left: 0; height: 100vh; width: 250px;
+    position: fixed; top: 0; left: 0; height: 100vh; height: 100dvh; width: 250px;
     transform: translateX(-100%);
     transition: transform .2s ease;
     z-index: 45;

@@ -16,11 +16,12 @@ import Locales from '../pages/Locales'
 import Roles from '../pages/Roles'
 import Miembros from '../pages/Miembros'
 import Canales from '../pages/Canales'
+import Negocios from '../pages/Negocios'
 import { todasLasRutas, puedeVer } from './registro'
 
 const VISTAS = {
   Dashboard, Cuentas, Prestamos, NuevoPrestamo, FlujoCaja,
-  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, Roles, Miembros, Canales,
+  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, Roles, Miembros, Canales, Negocios,
 }
 
 /**

@@ -21,7 +21,7 @@
 // (RLS) y en el servidor, nunca en el menu.
 import {
   LayoutDashboard, Landmark, CalendarDays, Wallet, ClipboardCheck,
-  Users, UserCog, HandCoins, Receipt, Settings, Network, Store, ShieldCheck, UsersRound,
+  Users, UserCog, HandCoins, Receipt, Settings, Network, Store, ShieldCheck, UsersRound, Building2,
 } from 'lucide-react'
 
 export const AREAS = [
@@ -85,6 +85,8 @@ export const MODULOS = [
       { id: 'locales', nombre: 'Locales', icono: Store, ruta: '/locales', vista: 'Locales', paquete: 'tenencia' },
       { id: 'roles', nombre: 'Roles y permisos', icono: ShieldCheck, ruta: '/roles', vista: 'Roles', paquete: 'tenencia' },
       { id: 'miembros', nombre: 'Miembros', icono: UsersRound, ruta: '/miembros', vista: 'Miembros', paquete: 'tenencia' },
+      // Alta de negocios y eleccion de sus modulos (solo dueno de la plataforma; el servidor lo valida)
+      { id: 'negocios', nombre: 'Negocios', icono: Building2, ruta: '/negocios', vista: 'Negocios', paquete: 'tenencia' },
     ],
   },
 ]

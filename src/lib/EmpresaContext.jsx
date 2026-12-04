@@ -29,10 +29,13 @@ export function EmpresaProvider({ children }) {
       setCargando(false)
       return
     }
-    const { data, error } = await supabase
+    const consulta = (columnas) => supabase
       .from('usuarios_empresas')
-      .select('rol, empresas (id, nombre, slug, modo, logo_url)')
+      .select(`rol, empresas (${columnas})`)
       .eq('usuario_id', user.id)
+    // `paquetes` solo existe donde ya se aplico la migracion 0005 (hoy: demo). Si falla, reintenta sin ella.
+    let { data, error } = await consulta('id, nombre, slug, modo, logo_url, paquetes')
+    if (error) ({ data, error } = await consulta('id, nombre, slug, modo, logo_url'))
 
     if (error) {
       // Si la tabla todavia no existe (por ejemplo, no se corrio la migracion),
