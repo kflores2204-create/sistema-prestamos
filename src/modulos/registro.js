@@ -21,7 +21,7 @@
 // (RLS) y en el servidor, nunca en el menu.
 import {
   LayoutDashboard, Landmark, CalendarDays, Wallet, ClipboardCheck,
-  Users, UserCog, HandCoins, Receipt, Settings, Store, ShieldCheck, UsersRound,
+  Users, UserCog, HandCoins, Receipt, Settings, Network, Store, ShieldCheck, UsersRound,
 } from 'lucide-react'
 
 export const AREAS = [
@@ -71,6 +71,8 @@ export const MODULOS = [
     nombre: 'Clientes', icono: Users,
     submodulos: [
       { id: 'clientes-lista', nombre: 'Clientes', icono: Users, ruta: '/clientes', vista: 'Clientes' },
+      // Segmentacion: base para promociones, descuentos y cupones dirigidos a un canal (paquete 'segmentacion', migracion 0004)
+      { id: 'canales', nombre: 'Canales y subcanales', icono: Network, ruta: '/clientes/canales', vista: 'Canales', paquete: 'segmentacion' },
     ],
   },
   {
@@ -88,11 +90,17 @@ export const MODULOS = [
 ]
 
 /** Paquetes activos de una empresa. Hoy todas usan los mismos; luego vendra de su configuracion. */
-export function paquetesActivos(empresa) {
+/** Paquetes extra encendidos por entorno: VITE_PAQUETES_EXTRA="tenencia,segmentacion" (y el antiguo VITE_PAQUETE_TENENCIA=1). */
+export function paquetesDeEntorno(env = {}) {
+  const lista = String(env.VITE_PAQUETES_EXTRA || '').split(',').map((x) => x.trim()).filter(Boolean)
+  if (env.VITE_PAQUETE_TENENCIA === '1') lista.push('tenencia')
+  return [...new Set(lista)]
+}
+
+export function paquetesActivos(empresa, env = typeof import.meta !== 'undefined' ? import.meta.env : {}) {
   const base = Array.isArray(empresa?.paquetes) && empresa.paquetes.length ? empresa.paquetes : PAQUETES_POR_DEFECTO
-  // Interruptor de despliegue: 'tenencia' solo se enciende con VITE_PAQUETE_TENENCIA=1 (entornos con la migracion 0003).
-  const tenencia = typeof import.meta !== 'undefined' && import.meta.env?.VITE_PAQUETE_TENENCIA === '1'
-  return tenencia && !base.includes('tenencia') ? [...base, 'tenencia'] : base
+  // Los paquetes extra (tenencia, segmentacion) solo se encienden donde la base de datos ya tiene sus tablas (hoy: demo).
+  return [...new Set([...base, ...paquetesDeEntorno(env)])]
 }
 
 /**

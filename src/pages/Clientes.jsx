@@ -5,6 +5,7 @@ import { History, Pencil, Merge, UserPlus } from 'lucide-react'
 import PrestamoDetalleDrawer from '../components/PrestamoDetalleDrawer'
 import ClienteModalCrear from '../components/ClienteModalCrear'
 import { useEmpresa } from '../lib/EmpresaContext'
+import { filtrarPorPestana, contarPestanas } from '../lib/clientesFiltro'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 const fechaCorta = formatFecha
@@ -13,6 +14,7 @@ const estadoClass = (e) => e.toLowerCase().replace(' ', '-')
 export default function Clientes() {
   const [clientes, setClientes] = useState([])
   const [busqueda, setBusqueda] = useState('')
+  const [pestana, setPestana] = useState('todos')
   const [editando, setEditando] = useState(null)
   const [historial, setHistorial] = useState(null)
   const [fusionando, setFusionando] = useState(null)
@@ -26,7 +28,7 @@ export default function Clientes() {
   const { empresaActual } = useEmpresa()
 
   async function cargar() {
-    const { data: cl } = await supabase.from('clientes').select('id, dni, nombre').eq('empresa_id', empresaActual?.id).order('nombre')
+    const { data: cl } = await supabase.from('clientes').select('id, dni, nombre, tipo_documento').eq('empresa_id', empresaActual?.id).order('nombre')
     const { data: pr } = await supabase.from('prestamos').select('cliente_id, codigo').eq('empresa_id', empresaActual?.id)
     const codigosPorCliente = {}
     for (const p of pr || []) {
@@ -36,7 +38,8 @@ export default function Clientes() {
   }
   useEffect(() => { cargar() }, [])
 
-  const filtrados = clientes.filter((c) => {
+  const conteo = contarPestanas(clientes)
+  const filtrados = filtrarPorPestana(clientes, pestana).filter((c) => {
     const t = `${c.nombre} ${c.dni || ''} ${(c.codigos || []).join(' ')}`.toLowerCase()
     return t.includes(busqueda.toLowerCase())
   })
@@ -102,12 +105,25 @@ export default function Clientes() {
         </button>
       </div>
 
+      <div className="tabs-simple" role="tablist" aria-label="Tipo de cliente">
+        {[['todos', 'Todos'], ['personas', 'Personas'], ['empresas', 'Empresas']].map(([id, texto]) => (
+          <button key={id} type="button" role="tab" aria-selected={pestana === id}
+            className={pestana === id ? 'activo' : ''} onClick={() => setPestana(id)}>
+            {texto} ({conteo[id]})
+          </button>
+        ))}
+      </div>
+
       <table className="table-cards">
-        <thead><tr><th style={{ width: 120 }}>DNI</th><th>Nombre</th><th style={{ width: 200 }}></th></tr></thead>
+        <thead><tr><th style={{ width: 120 }}>Documento</th><th>Nombre</th><th style={{ width: 200 }}></th></tr></thead>
         <tbody>
           {filtrados.map((c) => (
             <tr key={c.id}>
-              <td data-label="DNI">{c.dni || <span style={{ color: 'var(--muted)' }}>Sin DNI</span>}</td>
+              <td data-label="Documento">
+                {c.dni
+                  ? <><span style={{ color: 'var(--muted)', fontSize: 12 }}>{c.tipo_documento || 'DNI'}</span><br />{c.dni}</>
+                  : <span style={{ color: 'var(--muted)' }}>Sin documento</span>}
+              </td>
               <td data-label="Nombre">{c.nombre}</td>
               <td data-label="" style={{ display: 'flex', gap: 6 }}>
                 <button className="chip" onClick={() => verHistorial(c)}>

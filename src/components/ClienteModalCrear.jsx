@@ -5,6 +5,8 @@ import Modal from './Modal'
 import TipoDocumentoInput from './TipoDocumentoInput'
 import FechaInput from './FechaInput'
 import { useEmpresa } from '../lib/EmpresaContext'
+import { paquetesActivos } from '../modulos/registro'
+import { opcionesParaCliente } from '../lib/canales'
 
 /**
  * Clasifica lo que ya se escribio en el buscador antes de abrir el modal.
@@ -27,7 +29,7 @@ function formVacio(nombreInicial) {
   const { tipoDocumento, dni, nombre } = clasificarInicial(nombreInicial)
   return {
     dni, nombre, tipoDocumento, celular: '', correo: '',
-    fechaNacimiento: '', genero: '', facebook: '', instagram: '', tiktok: '', comentario: '',
+    fechaNacimiento: '', genero: '', facebook: '', instagram: '', tiktok: '', comentario: '', canalId: '',
   }
 }
 
@@ -37,7 +39,7 @@ function formDesdeCliente(c) {
     celular: c.celular || '', correo: c.correo || '',
     fechaNacimiento: c.fecha_nacimiento || '', genero: c.genero || '',
     facebook: c.facebook || '', instagram: c.instagram || '', tiktok: c.tiktok || '',
-    comentario: c.comentario || '',
+    comentario: c.comentario || '', canalId: c.canal_id || '',
   }
 }
 
@@ -67,6 +69,13 @@ function formDesdeCliente(c) {
  */
 export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClose, onCreado }) {
   const { empresaActual } = useEmpresa()
+  const usaCanales = paquetesActivos(empresaActual).includes('segmentacion')
+  const [canales, setCanales] = useState([])
+  useEffect(() => {
+    if (!usaCanales || !empresaActual?.id) return
+    supabase.from('canales').select('id, padre_id, nombre, orden, activo').eq('empresa_id', empresaActual.id)
+      .then(({ data }) => setCanales(data || []))
+  }, [usaCanales, empresaActual?.id])
   const esEdicion = !!clienteInicial
   const [form, setForm] = useState(() => esEdicion ? formDesdeCliente(clienteInicial) : formVacio(nombreInicial))
   const [existenteId, setExistenteId] = useState(clienteInicial?.id || null)
@@ -159,6 +168,8 @@ export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClo
       instagram: form.instagram.trim() || null,
       tiktok: form.tiktok.trim() || null,
       comentario: form.comentario.trim() || null,
+      // la columna canal_id solo existe donde esta el paquete de segmentacion (migracion 0004)
+      ...(usaCanales ? { canal_id: form.canalId || null } : {}),
     }
     const { data, error: err } = existenteId
       ? await supabase.from('clientes').update(payload).eq('id', existenteId).select().single()
@@ -218,6 +229,23 @@ export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClo
           </>
         ) : (
           <div className="adicionales-grid">
+            {usaCanales && (
+              <label>Canal y subcanal (opcional)
+                <select className="input" value={form.canalId} onChange={(e) => setForm((f) => ({ ...f, canalId: e.target.value }))}>
+                  <option value="">Sin canal</option>
+                  {opcionesParaCliente(canales).map(({ canal, subcanales }) => (
+                    subcanales.length === 0
+                      ? <option key={canal.id} value={canal.id}>{canal.nombre}</option>
+                      : (
+                        <optgroup key={canal.id} label={canal.nombre}>
+                          <option value={canal.id}>{canal.nombre} (general)</option>
+                          {subcanales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+                        </optgroup>
+                      )
+                  ))}
+                </select>
+              </label>
+            )}
             <label>Genero (opcional)
               <select className="input" value={form.genero} onChange={(e) => setForm((f) => ({ ...f, genero: e.target.value }))}>
                 <option value="">No especificar</option>

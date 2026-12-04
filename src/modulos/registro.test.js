@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  MODULOS, PAQUETES_POR_DEFECTO, menuPara, filtrarMenu, todasLasRutas, coincideRuta, hojaActiva, paquetesActivos,
+  MODULOS, PAQUETES_POR_DEFECTO, menuPara, filtrarMenu, paquetesDeEntorno, todasLasRutas, coincideRuta, hojaActiva, paquetesActivos,
 } from './registro'
 
 const ctxAdmin = { rol: 'admin', paquetes: PAQUETES_POR_DEFECTO }
@@ -115,5 +115,18 @@ describe('buscador de modulos', () => {
   })
   it('sin coincidencias queda vacio', () => {
     expect(filtrarMenu(menu, 'zzz')).toEqual([])
+  })
+})
+
+describe('paquetes por entorno', () => {
+  it('lee la lista y el interruptor antiguo, sin repetir', () => {
+    expect(paquetesDeEntorno({})).toEqual([])
+    expect(paquetesDeEntorno({ VITE_PAQUETES_EXTRA: 'tenencia, segmentacion' })).toEqual(['tenencia', 'segmentacion'])
+    expect(paquetesDeEntorno({ VITE_PAQUETES_EXTRA: 'tenencia', VITE_PAQUETE_TENENCIA: '1' })).toEqual(['tenencia'])
+  })
+  it('Canales y subcanales solo aparece con el paquete segmentacion', () => {
+    expect(nombresDelMenu(ctxAdmin)).not.toContain('Canales y subcanales')
+    expect(nombresDelMenu({ rol: 'admin', paquetes: [...PAQUETES_POR_DEFECTO, 'segmentacion'] })).toContain('Canales y subcanales')
+    expect(paquetesActivos(null, { VITE_PAQUETES_EXTRA: 'segmentacion' })).toContain('segmentacion')
   })
 })
