@@ -77,12 +77,14 @@ export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClo
   const [tab, setTab] = useState('principales')
   const [buscando, setBuscando] = useState(false)
   const [sinResultado, setSinResultado] = useState(false)
+  const [errorConsulta, setErrorConsulta] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
 
   async function manejarNumero(valor) {
     setForm((f) => ({ ...f, dni: valor }))
     setSinResultado(false)
+    setErrorConsulta('')
     setAviso('')
     // Al editar SIEMPRE seguimos sobre el mismo registro; solo al crear
     // olvidamos cualquier "cliente existente" detectado en un intento previo.
@@ -122,7 +124,10 @@ export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClo
         if (r?.razon_social) setForm((f) => ({ ...f, nombre: r.razon_social }))
         else setSinResultado(true)
       }
-    } catch { setSinResultado(true) }
+    } catch (err) {
+      // Fallo real de la consulta (no es "no encontrado"): lo mostramos tal cual.
+      setErrorConsulta(err.message)
+    }
     setBuscando(false)
   }
 
@@ -192,6 +197,11 @@ export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClo
             <label>Nombres y Apellidos
               <input className="input" required value={form.nombre} onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))} />
             </label>
+            {errorConsulta && (
+              <p style={{ fontSize: 12, color: '#b42318', margin: 0 }}>
+                No se pudo consultar el documento: {errorConsulta} Puedes escribir el nombre a mano.
+              </p>
+            )}
             {sinResultado && (
               <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
                 No encontramos datos para ese numero, completalo a mano.

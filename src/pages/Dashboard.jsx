@@ -18,8 +18,8 @@ const moneyCorto = (n) => {
 }
 
 const ESTADOS = ['ACTIVO', 'EN PROCESO', 'ATRASADO', 'FINALIZADO']
-const ESTADO_COLOR = { ACTIVO: '#a67c00', 'EN PROCESO': '#3949ab', ATRASADO: '#b3261e', FINALIZADO: '#1e8e5a' }
-const PALETA_CUENTAS = ['#0a004d', '#ff82af', '#1e8e5a', '#a67c00', '#3949ab', '#b3261e', '#5e548e', '#00838f']
+const ESTADO_COLOR = { ACTIVO: '#b45309', 'EN PROCESO': '#4f46e5', ATRASADO: '#dc2626', FINALIZADO: '#15803d' }
+const PALETA_CUENTAS = ['#4f46e5', '#0891b2', '#15803d', '#b45309', '#db2777', '#dc2626', '#7c3aed', '#475569']
 const MESES_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
 // ---- utilidades de meses en base a enteros (evita el bug de zona horaria de Date) ----
