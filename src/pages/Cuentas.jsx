@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { hoyISO, formatFecha } from '../lib/prestamoUtils'
 import FechaInput from '../components/FechaInput'
 import { useEmpresa } from '../lib/EmpresaContext'
+import { porEmpresaVista } from '../lib/porEmpresa'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 
@@ -86,7 +87,7 @@ export default function Cuentas() {
   const navigate = useNavigate()
 
   async function cargar() {
-    const { data, error } = await supabase.from('v_saldo_cuentas').select('*').eq('empresa_id', empresaActual?.id).order('nombre')
+    const { data, error } = await porEmpresaVista(supabase.from('v_saldo_cuentas').select('*'), empresaActual).order('nombre')
     if (error) setError(error.message)
     setCuentas(data || [])
   }

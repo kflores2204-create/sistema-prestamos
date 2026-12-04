@@ -12,12 +12,16 @@ import './styles.css'
 
 function AppAutenticada({ session }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const { empresaActual } = useEmpresa()
+  const { empresaActual, cargando } = useEmpresa()
   // las rutas salen del registro de modulos (src/modulos/registro.js)
   const rutas = useMemo(
     () => rutasPermitidas({ rol: empresaActual?.rol ?? null, paquetes: paquetesActivos(empresaActual) }),
     [empresaActual],
   )
+
+  // Las pantallas piden sus datos al abrirse, filtrando por la empresa activa: hay que esperar a que
+  // se sepa cual es (si no, consultan con empresa vacia y quedan sin datos hasta recargar).
+  if (cargando) return <div className="app-cargando" role="status">Cargando…</div>
 
   return (
     <div className="app-shell">

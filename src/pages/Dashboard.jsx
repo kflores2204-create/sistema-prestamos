@@ -10,6 +10,7 @@ import { hoyISO, estaAtrasada } from '../lib/prestamoUtils'
 import MultiSelect from '../components/MultiSelect'
 import FechaInput from '../components/FechaInput'
 import BuscadorFiltro from '../components/BuscadorFiltro'
+import { porEmpresaVista } from '../lib/porEmpresa'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 const moneyCorto = (n) => {
@@ -65,7 +66,7 @@ export default function Dashboard() {
     async function cargar() {
       setCargando(true)
       const [{ data: p }, { data: c }] = await Promise.all([
-        supabase.from('v_prestamo_resumen').select('*').eq('empresa_id', empresaActual?.id),
+        porEmpresaVista(supabase.from('v_prestamo_resumen').select('*'), empresaActual),
         supabase.from('cuotas').select('id, prestamo_id, numero_cuota, fecha_vencimiento, fecha_pago, monto, estado').eq('empresa_id', empresaActual?.id),
       ])
       setPrestamos(p || [])
