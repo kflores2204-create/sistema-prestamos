@@ -48,8 +48,8 @@ export default function NuevoPrestamo() {
   }
 
   useEffect(() => {
-    supabase.from('clientes').select('id, dni, nombre, tipo_documento').order('nombre').then(({ data }) => setPersonas(data || []))
-    supabase.from('cuentas').select('id, nombre, prefijo').order('nombre').then(({ data }) => {
+    supabase.from('clientes').select('id, dni, nombre, tipo_documento').eq('empresa_id', empresaActual?.id).order('nombre').then(({ data }) => setPersonas(data || []))
+    supabase.from('cuentas').select('id, nombre, prefijo').eq('empresa_id', empresaActual?.id).order('nombre').then(({ data }) => {
       setCuentasDisponibles(data || [])
       if (!cuentaPreseleccionada && data?.length) setCuenta(data[0].nombre)
     })
@@ -64,11 +64,11 @@ export default function NuevoPrestamo() {
 
   async function resolverPersona(dni, nombre, tipoDocumento) {
     if (dni) {
-      const { data: porDni } = await supabase.from('clientes').select('id').eq('dni', dni).maybeSingle()
+      const { data: porDni } = await supabase.from('clientes').select('id').eq('empresa_id', empresaActual?.id).eq('dni', dni).maybeSingle()
       if (porDni) return porDni.id
     }
     const { data: porNombre } = await supabase
-      .from('clientes').select('id').ilike('nombre', nombre.trim()).limit(1).maybeSingle()
+      .from('clientes').select('id').eq('empresa_id', empresaActual?.id).ilike('nombre', nombre.trim()).limit(1).maybeSingle()
     if (porNombre) return porNombre.id
 
     const { data: nuevo, error } = await supabase

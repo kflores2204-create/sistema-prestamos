@@ -207,7 +207,8 @@ alter table membresias enable row level security;
 create policy org_lectura on organizaciones for select to authenticated
   using (exists (select 1 from empresas e where e.organizacion_id = organizaciones.id and es_miembro_empresa(e.id)));
 
-create policy locales_lectura on locales for select to authenticated using (es_miembro_local(id));
+create policy locales_lectura on locales for select to authenticated
+  using (es_miembro_local(id) or tiene_permiso(empresa_id, 'configuracion.editar'));
 create policy locales_alta on locales for insert to authenticated with check (tiene_permiso(empresa_id, 'configuracion.editar'));
 create policy locales_edicion on locales for update to authenticated
   using (tiene_permiso(empresa_id, 'configuracion.editar')) with check (tiene_permiso(empresa_id, 'configuracion.editar'));

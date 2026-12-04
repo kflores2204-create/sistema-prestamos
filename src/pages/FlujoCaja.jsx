@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { hoyISO, formatFecha } from '../lib/prestamoUtils'
 import FechaInput from '../components/FechaInput'
 import { useEmpresa } from '../lib/EmpresaContext'
+import { porEmpresaVista } from '../lib/porEmpresa'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 
@@ -26,7 +27,7 @@ export default function FlujoCaja() {
   const [edicion, setEdicion] = useState({ fecha: '', tipo: 'egreso', monto: '', detalle: '' })
 
   async function cargar() {
-    const { data: c } = await supabase.from('v_saldo_cuentas').select('*').eq('nombre', cuentaNombre).single()
+    const { data: c } = await porEmpresaVista(supabase.from('v_saldo_cuentas').select('*'), empresaActual).eq('nombre', cuentaNombre).single()
     setCuenta(c)
     if (c) {
       const { data: mov } = await supabase

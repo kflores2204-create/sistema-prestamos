@@ -1,6 +1,9 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import { iniciarTema } from './lib/tema'
+
+iniciarTema()
 
 // Detecta si la web se esta ejecutando como app instalada (PWA), no como
 // pestana normal del navegador, y le agrega una clase al <body> para poder

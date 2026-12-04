@@ -3,11 +3,14 @@ import {
   ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
   PieChart, Pie, Cell, BarChart,
 } from 'recharts'
+import { useTemaEfectivo } from '../lib/tema'
 import { supabase } from '../lib/supabase'
+import { useEmpresa } from '../lib/EmpresaContext'
 import { hoyISO, estaAtrasada } from '../lib/prestamoUtils'
 import MultiSelect from '../components/MultiSelect'
 import FechaInput from '../components/FechaInput'
 import BuscadorFiltro from '../components/BuscadorFiltro'
+import { porEmpresaVista } from '../lib/porEmpresa'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 const moneyCorto = (n) => {
@@ -17,8 +20,11 @@ const moneyCorto = (n) => {
 }
 
 const ESTADOS = ['ACTIVO', 'EN PROCESO', 'ATRASADO', 'FINALIZADO']
-const ESTADO_COLOR = { ACTIVO: '#a67c00', 'EN PROCESO': '#3949ab', ATRASADO: '#b3261e', FINALIZADO: '#1e8e5a' }
-const PALETA_CUENTAS = ['#0a004d', '#ff82af', '#1e8e5a', '#a67c00', '#3949ab', '#b3261e', '#5e548e', '#00838f']
+// Colores de datos: en oscuro se aclaran para mantener contraste sobre el fondo
+const ESTADO_COLOR_CLARO = { ACTIVO: '#b45309', 'EN PROCESO': '#4f46e5', ATRASADO: '#dc2626', FINALIZADO: '#15803d' }
+const ESTADO_COLOR_OSCURO = { ACTIVO: '#fbbf24', 'EN PROCESO': '#818cf8', ATRASADO: '#f87171', FINALIZADO: '#4ade80' }
+const PALETA_CLARA = ['#4f46e5', '#0891b2', '#15803d', '#b45309', '#db2777', '#dc2626', '#7c3aed', '#475569']
+const PALETA_OSCURA = ['#818cf8', '#22d3ee', '#4ade80', '#fbbf24', '#f472b6', '#f87171', '#a78bfa', '#94a3b8']
 const MESES_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
 // ---- utilidades de meses en base a enteros (evita el bug de zona horaria de Date) ----
@@ -41,6 +47,9 @@ function PanelVacio({ texto = 'No hay datos con estos filtros.' }) {
 }
 
 export default function Dashboard() {
+  const oscuro = useTemaEfectivo() === 'oscuro'
+  const paleta = oscuro ? PALETA_OSCURA : PALETA_CLARA
+  const coloresEstado = oscuro ? ESTADO_COLOR_OSCURO : ESTADO_COLOR_CLARO
   const [cargando, setCargando] = useState(true)
   const [prestamos, setPrestamos] = useState([])
   const [cuotas, setCuotas] = useState([])
@@ -51,12 +60,14 @@ export default function Dashboard() {
   const [estadosSel, setEstadosSel] = useState(new Set(ESTADOS))
   const [clienteQuery, setClienteQuery] = useState('')
 
+  const { empresaActual } = useEmpresa()
+
   useEffect(() => {
     async function cargar() {
       setCargando(true)
       const [{ data: p }, { data: c }] = await Promise.all([
-        supabase.from('v_prestamo_resumen').select('*'),
-        supabase.from('cuotas').select('id, prestamo_id, numero_cuota, fecha_vencimiento, fecha_pago, monto, estado'),
+        porEmpresaVista(supabase.from('v_prestamo_resumen').select('*'), empresaActual),
+        supabase.from('cuotas').select('id, prestamo_id, numero_cuota, fecha_vencimiento, fecha_pago, monto, estado').eq('empresa_id', empresaActual?.id),
       ])
       setPrestamos(p || [])
       setCuotas(c || [])
@@ -322,7 +333,7 @@ export default function Dashboard() {
               <PieChart>
                 <Pie data={porCuentaData} dataKey="capital" nameKey="cuenta" cx="50%" cy="50%" outerRadius={85} label={({ cuenta }) => cuenta}>
                   {porCuentaData.map((entry, i) => (
-                    <Cell key={entry.cuenta} fill={PALETA_CUENTAS[i % PALETA_CUENTAS.length]} />
+                    <Cell key={entry.cuenta} fill={paleta[i % paleta.length]} />
                   ))}
                 </Pie>
                 <Tooltip formatter={(v) => money(v)} />
@@ -339,7 +350,7 @@ export default function Dashboard() {
               <PieChart>
                 <Pie data={porEstadoData} dataKey="cantidad" nameKey="estado" cx="50%" cy="50%" outerRadius={85} label={({ estado, cantidad }) => `${estado.charAt(0) + estado.slice(1).toLowerCase()} (${cantidad})`}>
                   {porEstadoData.map((entry) => (
-                    <Cell key={entry.estado} fill={ESTADO_COLOR[entry.estado]} />
+                    <Cell key={entry.estado} fill={coloresEstado[entry.estado]} />
                   ))}
                 </Pie>
                 <Tooltip />

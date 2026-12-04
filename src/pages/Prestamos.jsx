@@ -10,6 +10,7 @@ import EstadoSelect from '../components/EstadoSelect'
 import FechaInput from '../components/FechaInput'
 import PagoModal from '../components/PagoModal'
 import { useEmpresa } from '../lib/EmpresaContext'
+import { porEmpresaVista } from '../lib/porEmpresa'
 
 const money = (n) => `S/. ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`
 const fechaCorta = formatFecha
@@ -32,7 +33,7 @@ export default function Prestamos() {
   const [guardando, setGuardando] = useState(false)
 
   async function cargar() {
-    const { data } = await supabase.from('v_prestamo_resumen').select('*').eq('cuenta', cuenta)
+    const { data } = await porEmpresaVista(supabase.from('v_prestamo_resumen').select('*'), empresaActual).eq('cuenta', cuenta)
     setPrestamos(data || [])
   }
 
