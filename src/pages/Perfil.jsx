@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Camera, KeyRound, Mail, Monitor, Moon, Sun, Trash2 } from 'lucide-react'
+import { Camera, KeyRound, Mail, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useEmpresa } from '../lib/EmpresaContext'
 import { paquetesActivos } from '../modulos/registro'
@@ -7,13 +7,6 @@ import {
   CODIGOS_PAIS, datosDePerfil, iniciales, nombreCompleto, separarCelular, tieneContrasena, usaGoogle, validarCelular, validarContrasenaNueva, validarCorreo,
 } from '../lib/perfil'
 import Modal from '../components/Modal'
-import { setPreferencia, usePreferenciaTema } from '../lib/tema'
-
-const OPCIONES_TEMA = [
-  { id: 'sistema', nombre: 'Sistema', icono: Monitor, muestra: ['#f8fafc', '#0b0f1a'] },
-  { id: 'claro', nombre: 'Claro', icono: Sun, muestra: ['#f8fafc', '#ffffff'] },
-  { id: 'oscuro', nombre: 'Oscuro', icono: Moon, muestra: ['#0b0f1a', '#121826'] },
-]
 
 const LADO = 256
 
@@ -58,7 +51,6 @@ export default function Perfil({ user }) {
   const [msgClave, setMsgClave] = useState(null)
   const [cambiandoClave, setCambiandoClave] = useState(false)
   const yaTieneClave = tieneContrasena(user)
-  const preferenciaTema = usePreferenciaTema()
 
   const nombreMostrado = nombreCompleto({ nombres, apellidos }) || 'Usuario'
   // En produccion los permisos aun se basan en el correo: cambiarlo dejaria al usuario sin acceso.
@@ -201,19 +193,6 @@ export default function Perfil({ user }) {
         {aviso(msg)}
         <button className="btn" type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar cambios'}</button>
       </form>
-
-      <div className="perfil-seccion">
-        <div style={{ fontWeight: 600 }}>Apariencia</div>
-        <small style={{ color: 'var(--muted)' }}>Elige cómo se ve el sistema en este dispositivo. “Sistema” sigue la configuración de tu celular o computadora.</small>
-        <div className="tema-opciones" role="radiogroup" aria-label="Apariencia">
-          {OPCIONES_TEMA.map(({ id, nombre, icono: Icono, muestra }) => (
-            <button key={id} type="button" role="radio" aria-checked={preferenciaTema === id} className="tema-opcion" onClick={() => setPreferencia(id)}>
-              <span className="tema-muestra" aria-hidden="true"><i style={{ background: muestra[0] }} /><i style={{ background: muestra[1] }} /></span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icono size={15} strokeWidth={2.2} /> {nombre}</span>
-            </button>
-          ))}
-        </div>
-      </div>
 
       <div className="perfil-seccion">
         <div style={{ fontWeight: 600 }}>Contraseña</div>

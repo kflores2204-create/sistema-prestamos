@@ -712,7 +712,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator:hover { opacity: 1; 
 .empresa-selector-lista button.activo { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
 /* Pie del menu: Soporte · Perfil · Salir */
-.nav-acciones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.nav-acciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .nav-accion {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 8px 4px; border: 0; border-radius: 10px; background: none; color: var(--muted);
@@ -774,3 +774,54 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .tema-opcion:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
 .tema-muestra { width: 100%; height: 38px; border-radius: 8px; border: 1px solid var(--border-strong); overflow: hidden; display: flex; }
 .tema-muestra i { flex: 1; }
+
+
+/* ===== Boton de tema (arriba del menu, junto a la hamburguesa en celular) ===== */
+.sidebar-tema {
+  position: absolute; top: 16px; right: 12px; z-index: 2;
+  width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
+}
+.sidebar-tema:hover { background: var(--surface-3); }
+.sidebar-tema:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.sidebar .sidebar-brand { padding-right: 52px; }
+@media (max-width: 768px) {
+  .sidebar { position: fixed; }
+  .sidebar-tema { top: 12px; width: 40px; height: 40px; }
+  .pwa-standalone .sidebar-tema { top: calc(12px + env(safe-area-inset-top)); }
+}
+
+/* ===== Configuraciones > General: submodulos internos ===== */
+.config-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
+.config-nav { display: flex; flex-direction: column; gap: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
+.config-nav-item {
+  display: flex; align-items: flex-start; gap: 10px; text-align: left; width: 100%;
+  background: none; border: 0; border-radius: 8px; padding: 10px; cursor: pointer; color: var(--muted); font: inherit;
+}
+.config-nav-item span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.config-nav-item strong { font-size: 14px; color: var(--ink); font-weight: 600; }
+.config-nav-item small { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.config-nav-item:hover { background: var(--surface-2); }
+.config-nav-item.activo { background: var(--accent-soft); color: var(--accent); }
+.config-nav-item.activo strong { color: var(--accent); }
+.config-nav-item:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.config-panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; min-width: 0; }
+.config-titulo { margin: 0 0 6px; font-size: 18px; color: var(--ink); }
+.config-detalle { margin: 0 0 18px; color: var(--muted); font-size: 14px; max-width: 60ch; }
+.config-datos { margin: 0; display: grid; gap: 14px; }
+.config-datos > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.config-datos > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.config-datos dt { color: var(--muted); font-size: 13px; font-weight: 600; }
+.config-datos dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.config-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.config-lista li { display: flex; flex-direction: column; gap: 1px; }
+.config-lista small { color: var(--muted); font-size: 12px; }
+.config-nota { margin: 18px 0 0; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; color: var(--muted); font-size: 13px; }
+@media (max-width: 768px) {
+  .config-layout { grid-template-columns: 1fr; gap: 12px; }
+  .config-nav { flex-direction: row; overflow-x: auto; padding: 6px; }
+  .config-nav-item { width: auto; flex: 0 0 auto; align-items: center; }
+  .config-nav-item small { display: none; }
+  .config-panel { padding: 16px; }
+  .config-datos > div { grid-template-columns: 1fr; gap: 2px; }
+}

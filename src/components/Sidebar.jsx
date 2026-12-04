@@ -142,6 +142,11 @@ export default function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
     <>
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
       <aside className={`sidebar no-print ${sidebarOpen ? 'sidebar-open' : ''}`}>
+        <button type="button" className="sidebar-tema" onClick={() => setPreferencia(tema === 'oscuro' ? 'claro' : 'oscuro')}
+          aria-label={tema === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          title={tema === 'oscuro' ? 'Modo claro' : 'Modo oscuro'}>
+          {tema === 'oscuro' ? <Sun size={20} strokeWidth={2} /> : <Moon size={20} strokeWidth={2} />}
+        </button>
         <h1 className="sidebar-brand">
           <img src="/icon-mark.png" alt="" className="sidebar-brand-icon" />
           Sistema de Prestamos
@@ -176,11 +181,6 @@ export default function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
             {urlSoporte
               ? <a className="nav-accion" href={urlSoporte} target="_blank" rel="noopener noreferrer"><LifeBuoy size={20} strokeWidth={2} /><span>Soporte</span></a>
               : <button type="button" className="nav-accion" onClick={() => setVerSoporte(true)}><LifeBuoy size={20} strokeWidth={2} /><span>Soporte</span></button>}
-            <button type="button" className="nav-accion" onClick={() => setPreferencia(tema === 'oscuro' ? 'claro' : 'oscuro')}
-              aria-label={tema === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
-              {tema === 'oscuro' ? <Sun size={20} strokeWidth={2} /> : <Moon size={20} strokeWidth={2} />}
-              <span>{tema === 'oscuro' ? 'Claro' : 'Oscuro'}</span>
-            </button>
             <NavLink to="/perfil" className={({ isActive }) => `nav-accion ${isActive ? 'active' : ''}`}>
               {avatarUrl
                 ? <img className="nav-accion-avatar" src={avatarUrl} alt="" referrerPolicy="no-referrer" />
