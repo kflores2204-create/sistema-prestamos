@@ -21,7 +21,7 @@
 // (RLS) y en el servidor, nunca en el menu.
 import {
   LayoutDashboard, Landmark, CalendarDays, Wallet, ClipboardCheck,
-  Users, UserCog, HandCoins, Receipt, Settings, Network, Store, ShieldCheck, Building2,
+  Users, UserCog, HandCoins, Receipt, Settings, Network, Store, ShieldCheck, Building2, SlidersHorizontal,
 } from 'lucide-react'
 
 export const AREAS = [
@@ -80,6 +80,8 @@ export const MODULOS = [
     id: 'configuraciones', area: 'configuracion', paquete: 'nucleo',
     nombre: 'Configuraciones', icono: Settings, roles: ['admin'],
     submodulos: [
+      // Ajustes de la empresa y del sistema, con submodulos internos (Apariencia, Organizacion…)
+      { id: 'general', nombre: 'General', icono: SlidersHorizontal, ruta: '/configuracion', vista: 'ConfiguracionGeneral' },
       { id: 'equipo', nombre: 'Equipo', icono: UserCog, ruta: '/equipo', vista: 'Equipo' },
       { id: 'locales', nombre: 'Locales', icono: Store, ruta: '/locales', vista: 'Locales', paquete: 'tenencia' },
       { id: 'roles', nombre: 'Roles y permisos', icono: ShieldCheck, ruta: '/roles', vista: 'Roles', paquete: 'tenencia' },

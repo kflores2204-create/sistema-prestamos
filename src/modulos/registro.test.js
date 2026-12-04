@@ -23,12 +23,13 @@ describe('registro de modulos', () => {
 
   it('el admin ve todo el menu actual', () => {
     expect(nombresDelMenu(ctxAdmin)).toEqual([
-      'Dashboard', 'Cuentas', 'Cronograma de cliente', 'Cobros del día', 'Cuadre de caja', 'Clientes', 'Equipo',
+      'Dashboard', 'Cuentas', 'Cronograma de cliente', 'Cobros del día', 'Cuadre de caja', 'Clientes', 'General', 'Equipo',
     ])
   })
 
   it('un miembro no ve Equipo', () => {
     expect(nombresDelMenu({ rol: 'miembro', paquetes: PAQUETES_POR_DEFECTO })).not.toContain('Equipo')
+    expect(nombresDelMenu({ rol: 'miembro', paquetes: PAQUETES_POR_DEFECTO })).not.toContain('General')
   })
 
   it('si el rol aun no se conoce no se oculta nada', () => {
@@ -47,7 +48,7 @@ describe('registro de modulos', () => {
   })
 
   it('sin el paquete de prestamos solo quedan los modulos del nucleo', () => {
-    expect(nombresDelMenu({ rol: 'admin', paquetes: ['nucleo'] })).toEqual(['Dashboard', 'Clientes', 'Equipo'])
+    expect(nombresDelMenu({ rol: 'admin', paquetes: ['nucleo'] })).toEqual(['Dashboard', 'Clientes', 'General', 'Equipo'])
   })
 
   it('no deja areas ni modulos vacios', () => {
