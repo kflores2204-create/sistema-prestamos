@@ -141,3 +141,25 @@ export function hojaActiva(hoja, pathname) {
   if (coincideRuta(hoja.ruta, pathname, hoja.exacta)) return true
   return (hoja.internas || []).some((i) => coincideRuta(i.ruta, pathname))
 }
+
+const sinTildes = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** Filtra el menu por texto (modulo o submodulo, sin importar tildes). Un modulo que coincide muestra todos sus submodulos. */
+export function filtrarMenu(menu, texto) {
+  const q = sinTildes((texto || '').trim())
+  if (!q) return menu
+  const coincide = (n) => sinTildes(n).includes(q)
+  return menu
+    .map(({ area, modulos }) => ({
+      area,
+      modulos: modulos
+        .map((m) => {
+          if (!m.submodulos) return coincide(m.nombre) ? m : null
+          if (coincide(m.nombre)) return m
+          const submodulos = m.submodulos.filter((s) => coincide(s.nombre))
+          return submodulos.length ? { ...m, submodulos } : null
+        })
+        .filter(Boolean),
+    }))
+    .filter((a) => a.modulos.length > 0)
+}

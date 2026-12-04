@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  MODULOS, PAQUETES_POR_DEFECTO, menuPara, todasLasRutas, coincideRuta, hojaActiva, paquetesActivos,
+  MODULOS, PAQUETES_POR_DEFECTO, menuPara, filtrarMenu, todasLasRutas, coincideRuta, hojaActiva, paquetesActivos,
 } from './registro'
 
 const ctxAdmin = { rol: 'admin', paquetes: PAQUETES_POR_DEFECTO }
@@ -71,5 +71,21 @@ describe('rutas activas', () => {
     const dash = MODULOS.find((m) => m.id === 'dashboard')
     expect(hojaActiva(dash, '/')).toBe(true)
     expect(hojaActiva(dash, '/clientes')).toBe(false)
+  })
+})
+
+describe('buscador de modulos', () => {
+  const menu = menuPara(ctxAdmin)
+  const nombres = (m) => m.flatMap((a) => a.modulos.flatMap((x) => (x.submodulos ? x.submodulos.map((s) => s.nombre) : [x.nombre])))
+
+  it('sin texto devuelve todo', () => {
+    expect(filtrarMenu(menu, '  ')).toBe(menu)
+  })
+  it('ignora tildes y mayusculas', () => {
+    expect(nombres(filtrarMenu(menu, 'COBROS DEL DIA'))).toEqual(['Cobros del día'])
+    expect(nombres(filtrarMenu(menu, 'prestamo'))).toEqual(['Cuentas', 'Cronograma de cliente'])
+  })
+  it('sin coincidencias queda vacio', () => {
+    expect(filtrarMenu(menu, 'zzz')).toEqual([])
   })
 })

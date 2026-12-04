@@ -64,6 +64,20 @@ body {
 .sidebar nav .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .sidebar nav .nav-group-head.has-active { color: var(--ink); font-weight: 600; }
 .nav-group-title { flex: 1; }
+.nav-tile {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--accent);
+}
+.nav-search {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 0 10px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted);
+}
+.nav-search input {
+  flex: 1; min-width: 0; border: none; background: none; outline: none; font: inherit; font-size: 13.5px;
+  padding: 9px 0; color: var(--ink);
+}
+.nav-search:focus-within { border-color: var(--accent); }
+.nav-vacio { padding: 8px 10px; font-size: 13px; color: var(--muted); }
 .nav-chevron { transition: transform .15s ease; opacity: 0.7; }
 .nav-chevron.open { transform: rotate(180deg); }
 .nav-sublist { margin: 2px 0 4px 17px; padding-left: 8px; border-left: 1px solid var(--border); }

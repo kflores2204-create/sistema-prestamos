@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { LogOut, ChevronDown } from 'lucide-react'
+import { LogOut, ChevronDown, Search } from 'lucide-react'
 import { signOut } from '../lib/supabase'
 import { useEmpresa } from '../lib/EmpresaContext'
-import { menuPara, paquetesActivos, hojaActiva } from '../modulos/registro'
+import { menuPara, filtrarMenu, paquetesActivos, hojaActiva } from '../modulos/registro'
 
 function ConfirmModal({ titulo, mensaje, onCancelar, onConfirmar }) {
   return (
@@ -57,13 +57,9 @@ function Enlace({ hoja, pathname, sub = false }) {
   )
 }
 
-function GrupoModulo({ modulo, pathname }) {
+function GrupoModulo({ modulo, pathname, abierto, onToggle }) {
   const Icon = modulo.icono
   const hijoActivo = modulo.submodulos.some((s) => hojaActiva(s, pathname))
-  const [abierto, setAbierto] = useState(hijoActivo)
-
-  // al navegar a una pantalla de este modulo, se despliega solo
-  useEffect(() => { if (hijoActivo) setAbierto(true) }, [hijoActivo])
 
   return (
     <div className="nav-group">
@@ -71,9 +67,9 @@ function GrupoModulo({ modulo, pathname }) {
         type="button"
         className={`nav-item nav-group-head ${hijoActivo ? 'has-active' : ''}`}
         aria-expanded={abierto}
-        onClick={() => setAbierto((a) => !a)}
+        onClick={onToggle}
       >
-        <span className="nav-item-icon"><Icon size={18} strokeWidth={2} /></span>
+        <span className="nav-tile"><Icon size={18} strokeWidth={2} /></span>
         <span className="nav-group-title">{modulo.nombre}</span>
         <ChevronDown size={15} className={`nav-chevron ${abierto ? 'open' : ''}`} />
       </button>
@@ -90,6 +86,8 @@ export default function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
   const location = useLocation()
   const { empresaActual } = useEmpresa()
   const [confirmando, setConfirmando] = useState(false)
+  const [busqueda, setBusqueda] = useState('')
+  const [abierto, setAbierto] = useState(null) // un modulo desplegado a la vez
 
   // cierra el menu automaticamente al navegar (comportamiento esperado en celular)
   useEffect(() => { setSidebarOpen(false) }, [location.pathname])
@@ -99,6 +97,15 @@ export default function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
     [empresaActual],
   )
 
+  const visible = useMemo(() => filtrarMenu(menu, busqueda), [menu, busqueda])
+  const buscando = busqueda.trim() !== ''
+
+  // al navegar a una pantalla, se despliega su modulo
+  useEffect(() => {
+    const m = menu.flatMap((a) => a.modulos).find((x) => x.submodulos?.some((sm) => hojaActiva(sm, location.pathname)))
+    if (m) setAbierto(m.id)
+  }, [location.pathname, menu])
+
   return (
     <>
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
@@ -107,13 +114,25 @@ export default function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
           <img src="/icon-mark.png" alt="" className="sidebar-brand-icon" />
           Sistema de Prestamos
         </h1>
+        <div className="nav-search">
+          <Search size={16} />
+          <input
+            type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar módulo" aria-label="Buscar módulo"
+          />
+        </div>
         <nav aria-label="Principal">
-          {menu.map(({ area, modulos }) => (
+          {buscando && visible.length === 0 && <div className="nav-vacio">Sin resultados</div>}
+          {visible.map(({ area, modulos }) => (
             <div key={area.id} className="nav-area">
               <div className="nav-area-title">{area.nombre}</div>
               {modulos.map((m) => (
                 m.submodulos
-                  ? <GrupoModulo key={m.id} modulo={m} pathname={location.pathname} />
+                  ? <GrupoModulo
+                      key={m.id} modulo={m} pathname={location.pathname}
+                      abierto={buscando || abierto === m.id}
+                      onToggle={() => setAbierto((a) => (a === m.id ? null : m.id))}
+                    />
                   : <Enlace key={m.id} hoja={m} pathname={location.pathname} />
               ))}
             </div>
