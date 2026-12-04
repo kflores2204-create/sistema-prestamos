@@ -55,3 +55,20 @@ export async function verificarAdmin(req) {
 
   return data.user
 }
+
+/**
+ * Cliente de Supabase que actua CON el token del usuario (no como administrador):
+ * la base de datos (RLS y tiene_permiso) decide que puede ver o cambiar.
+ * Es la forma de dejar que la base sea la autoridad en los endpoints de equipo por empresa.
+ */
+export function clienteDeUsuario(req) {
+  const token = (req.headers.authorization || '').replace('Bearer ', '')
+  return createClient(
+    process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL,
+    process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY,
+    {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    }
+  )
+}

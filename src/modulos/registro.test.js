@@ -35,6 +35,17 @@ describe('registro de modulos', () => {
     expect(nombresDelMenu({ rol: null, paquetes: PAQUETES_POR_DEFECTO })).toContain('Equipo')
   })
 
+  it('el paquete tenencia no aparece por defecto (no existe en produccion)', () => {
+    expect(nombresDelMenu(ctxAdmin)).not.toContain('Locales')
+    expect(paquetesActivos(null)).not.toContain('tenencia')
+  })
+
+  it('con el paquete tenencia el admin ve Locales, Roles y Miembros; el miembro no', () => {
+    const conTenencia = { rol: 'admin', paquetes: [...PAQUETES_POR_DEFECTO, 'tenencia'] }
+    expect(nombresDelMenu(conTenencia)).toEqual(expect.arrayContaining(['Locales', 'Roles y permisos', 'Miembros']))
+    expect(nombresDelMenu({ ...conTenencia, rol: 'miembro' })).not.toContain('Locales')
+  })
+
   it('sin el paquete de prestamos solo quedan los modulos del nucleo', () => {
     expect(nombresDelMenu({ rol: 'admin', paquetes: ['nucleo'] })).toEqual(['Dashboard', 'Clientes', 'Equipo'])
   })

@@ -21,7 +21,7 @@
 // (RLS) y en el servidor, nunca en el menu.
 import {
   LayoutDashboard, Landmark, CalendarDays, Wallet, ClipboardCheck,
-  Users, UserCog, HandCoins, Receipt,
+  Users, UserCog, HandCoins, Receipt, Building2, Store, ShieldCheck, UsersRound,
 } from 'lucide-react'
 
 export const AREAS = [
@@ -74,11 +74,25 @@ export const MODULOS = [
     nombre: 'Equipo', icono: UserCog,
     ruta: '/equipo', vista: 'Equipo', roles: ['admin'],
   },
+  {
+    // Organizacion > empresa > local, roles y permisos. Paquete 'tenencia': solo aparece donde la
+    // base de datos ya tiene la migracion 0003 (hoy: demo). Ver paquetesActivos.
+    id: 'organizacion', area: 'administracion', paquete: 'tenencia',
+    nombre: 'Organización', icono: Building2, roles: ['admin'],
+    submodulos: [
+      { id: 'locales', nombre: 'Locales', icono: Store, ruta: '/locales', vista: 'Locales' },
+      { id: 'roles', nombre: 'Roles y permisos', icono: ShieldCheck, ruta: '/roles', vista: 'Roles' },
+      { id: 'miembros', nombre: 'Miembros', icono: UsersRound, ruta: '/miembros', vista: 'Miembros' },
+    ],
+  },
 ]
 
 /** Paquetes activos de una empresa. Hoy todas usan los mismos; luego vendra de su configuracion. */
 export function paquetesActivos(empresa) {
-  return Array.isArray(empresa?.paquetes) && empresa.paquetes.length ? empresa.paquetes : PAQUETES_POR_DEFECTO
+  const base = Array.isArray(empresa?.paquetes) && empresa.paquetes.length ? empresa.paquetes : PAQUETES_POR_DEFECTO
+  // Interruptor de despliegue: 'tenencia' solo se enciende con VITE_PAQUETE_TENENCIA=1 (entornos con la migracion 0003).
+  const tenencia = typeof import.meta !== 'undefined' && import.meta.env?.VITE_PAQUETE_TENENCIA === '1'
+  return tenencia && !base.includes('tenencia') ? [...base, 'tenencia'] : base
 }
 
 /**
