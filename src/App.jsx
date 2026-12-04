@@ -5,6 +5,7 @@ import { EmpresaProvider, useEmpresa } from './lib/EmpresaContext'
 import Login from './pages/Login'
 import Privacidad from './pages/Privacidad'
 import Sidebar from './components/Sidebar'
+import Perfil from './pages/Perfil'
 import { rutasPermitidas } from './modulos/rutas'
 import { paquetesActivos } from './modulos/registro'
 import './styles.css'
@@ -30,6 +31,7 @@ function AppAutenticada({ session }) {
       <main className="main">
         <Routes>
           {rutas.map((r) => <Route key={r.path} path={r.path} element={r.element} />)}
+          <Route path="/perfil" element={<Perfil user={session.user} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
