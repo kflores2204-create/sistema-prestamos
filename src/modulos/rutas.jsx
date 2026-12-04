@@ -12,11 +12,14 @@ import Cobros from '../pages/Cobros'
 import CuadreCaja from '../pages/CuadreCaja'
 import Clientes from '../pages/Clientes'
 import Equipo from '../pages/Equipo'
+import Locales from '../pages/Locales'
+import Roles from '../pages/Roles'
+import Miembros from '../pages/Miembros'
 import { todasLasRutas, puedeVer } from './registro'
 
 const VISTAS = {
   Dashboard, Cuentas, Prestamos, NuevoPrestamo, FlujoCaja,
-  Cronograma, Cobros, CuadreCaja, Clientes, Equipo,
+  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, Roles, Miembros,
 }
 
 /**
