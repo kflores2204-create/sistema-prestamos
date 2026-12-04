@@ -64,23 +64,44 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { email, rol_id, local_id } = req.body || {}
+      const { email, rol_id, local_id, nuevo } = req.body || {}
       if (!email || !UUID.test(rol_id || '')) return res.status(400).json({ error: 'Faltan el correo y el rol.' })
       if (local_id && !UUID.test(local_id)) return res.status(400).json({ error: 'Local inválido.' })
+
+      // el rol debe ser de esta empresa (se valida antes de crear cualquier cuenta)
+      const { data: rolOk } = await db.from('roles').select('id').eq('id', rol_id).eq('empresa_id', empresaId).maybeSingle()
+      if (!rolOk) return res.status(400).json({ error: 'Ese rol no pertenece a esta empresa.' })
 
       const buscado = String(email).trim().toLowerCase()
       const { data: lista, error: errLista } = await adminClient().auth.admin.listUsers({ perPage: 1000 })
       if (errLista) return res.status(400).json({ error: errLista.message })
-      const encontrado = lista.users.find((u) => (u.email || '').toLowerCase() === buscado)
-      if (!encontrado) return res.status(404).json({ error: 'No existe un usuario con ese correo. Créalo primero en Equipo.' })
+      let encontrado = lista.users.find((u) => (u.email || '').toLowerCase() === buscado)
+      const yaExistia = Boolean(encontrado)
+
+      if (!encontrado) {
+        // sin cuenta: solo se crea si el formulario mando los datos de la persona nueva
+        if (!nuevo) return res.status(404).json({ codigo: 'SIN_CUENTA', error: 'Esa persona aún no tiene cuenta. Completa sus datos para crearla.' })
+        const nombre = String(nuevo.nombre || '').trim()
+        const clave = String(nuevo.password || '')
+        if (!nombre || nombre.length > 80) return res.status(400).json({ error: 'Escribe el nombre de la persona.' })
+        if (clave.length < 8) return res.status(400).json({ error: 'La contraseña temporal debe tener al menos 8 caracteres.' })
+        const { data: creado, error: errCrear } = await adminClient().auth.admin.createUser({
+          email: buscado, password: clave, email_confirm: true,
+          user_metadata: { full_name: nombre, creado_por: usuario.email },
+        })
+        if (errCrear) return res.status(400).json({ error: errCrear.message })
+        encontrado = creado.user
+      }
 
       const fila = { usuario_id: encontrado.id, rol_id, ...(local_id ? { local_id } : { empresa_id: empresaId }) }
       const { data, error } = await db.from('membresias').insert(fila).select('id').single()
       if (error) {
+        // si la cuenta se acaba de crear en este pedido, no se deja huerfana
+        if (!yaExistia) await adminClient().auth.admin.deleteUser(encontrado.id)
         const msg = error.code === '23505' ? 'Esa persona ya tiene acceso en ese alcance.' : error.message
         return res.status(400).json({ error: msg })
       }
-      return res.status(200).json({ id: data.id })
+      return res.status(200).json({ id: data.id, asociado: yaExistia })
     }
 
     if (req.method === 'DELETE') {

@@ -662,3 +662,5 @@ input[type="date"].input::-webkit-calendar-picker-indicator:hover { opacity: 1; 
 .perfil-avatar-fallback { display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-size: 28px; font-weight: 700; }
 .perfil-foto-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .aviso-ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+
+.perfil-seccion { display: flex; flex-direction: column; gap: 6px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }

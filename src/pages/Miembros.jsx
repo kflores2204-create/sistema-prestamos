@@ -13,22 +13,34 @@ async function api(metodo, cuerpo, query = '') {
     body: cuerpo ? JSON.stringify(cuerpo) : undefined,
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || 'Error inesperado')
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Error inesperado'), { codigo: data.codigo })
   return data
 }
 
+function generarClave() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+  const v = Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+  return `${v}7` // garantiza al menos un numero
+}
+
+/** Equipo de la empresa actual: quien entra, con que rol y en que local. Crea la cuenta o asocia una que ya existe. */
 export default function Miembros() {
   const { empresaActual } = useEmpresa()
   const [miembros, setMiembros] = useState(null)
   const [roles, setRoles] = useState([])
   const [locales, setLocales] = useState([])
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
   const [abierto, setAbierto] = useState(false)
   const [email, setEmail] = useState('')
   const [rolId, setRolId] = useState('')
   const [localId, setLocalId] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [errorForm, setErrorForm] = useState('')
+  const [pideDatos, setPideDatos] = useState(false) // la persona no tiene cuenta: se piden nombre y contrasena
+  const [nombre, setNombre] = useState('')
+  const [clave, setClave] = useState(generarClave())
+  const [creado, setCreado] = useState(null)
 
   async function cargar() {
     if (!empresaActual) return
@@ -44,14 +56,23 @@ export default function Miembros() {
   }
   useEffect(() => { cargar() }, [empresaActual?.id])
 
+  function cerrarForm() { setAbierto(false); setEmail(''); setRolId(''); setLocalId(''); setPideDatos(false); setNombre(''); setClave(generarClave()); setErrorForm('') }
+
   async function agregar(ev) {
     ev.preventDefault()
     setGuardando(true); setErrorForm('')
     try {
-      await api('POST', { empresa_id: empresaActual.id, email, rol_id: rolId, local_id: localId || undefined })
-      setAbierto(false); setEmail(''); setRolId(''); setLocalId('')
-      cargar()
-    } catch (e) { setErrorForm(e.message) }
+      const r = await api('POST', {
+        empresa_id: empresaActual.id, email, rol_id: rolId, local_id: localId || undefined,
+        nuevo: pideDatos ? { nombre, password: clave } : undefined,
+      })
+      if (pideDatos) setCreado({ nombre, email: email.trim().toLowerCase(), password: clave })
+      else if (r.asociado) setAviso('Esa persona ya tenía cuenta: quedó asociada a esta empresa.')
+      cerrarForm(); cargar()
+    } catch (e) {
+      if (e.codigo === 'SIN_CUENTA') setPideDatos(true)
+      else setErrorForm(e.message)
+    }
     setGuardando(false)
   }
 
@@ -63,11 +84,21 @@ export default function Miembros() {
   return (
     <div>
       <div className="pagina-cabecera">
-        <h2>Miembros</h2>
-        <button className="btn" onClick={() => setAbierto(true)}><UserPlus size={16} strokeWidth={2.4} /> Dar acceso</button>
+        <h2>Equipo</h2>
+        <button className="btn" onClick={() => setAbierto(true)}><UserPlus size={16} strokeWidth={2.4} /> Nuevo acceso</button>
       </div>
-      <p className="pagina-sub">Quién entra a {empresaActual?.nombre || 'la empresa'}, con qué rol y en qué local. Para crear una cuenta nueva usa Equipo.</p>
+      <p className="pagina-sub">Quién entra a {empresaActual?.nombre || 'tu tienda'}, con qué rol y en qué local. Si la persona aún no tiene cuenta, se crea aquí mismo.</p>
       {error && <div className="aviso-error">{error}</div>}
+      {aviso && <div className="aviso-ok" style={{ marginBottom: 16 }}>{aviso} <button className="chip" onClick={() => setAviso('')}>Cerrar</button></div>}
+      {creado && (
+        <div className="kpi-card" style={{ marginBottom: 20, borderColor: 'var(--green)' }}>
+          <div className="label" style={{ color: 'var(--green)' }}>Acceso creado</div>
+          <p style={{ margin: '10px 0 4px', fontSize: 14 }}>Compártele estos datos a <b>{creado.nombre}</b> (entra con correo y contraseña, y la puede cambiar en Mi perfil):</p>
+          <p style={{ margin: '4px 0', fontSize: 14 }}><b>Correo:</b> {creado.email}</p>
+          <p style={{ margin: '4px 0', fontSize: 14 }}><b>Contraseña:</b> {creado.password}</p>
+          <button className="chip" style={{ marginTop: 8 }} onClick={() => setCreado(null)}>Cerrar</button>
+        </div>
+      )}
 
       <table className="table-cards">
         <thead><tr><th>Persona</th><th>Rol</th><th>Alcance</th><th></th></tr></thead>
@@ -92,11 +123,24 @@ export default function Miembros() {
       </table>
 
       {abierto && (
-        <Modal title="Dar acceso" subtitle="La persona ya debe tener cuenta." onClose={() => setAbierto(false)} width={440}>
+        <Modal title="Nuevo acceso" subtitle={pideDatos ? 'Esa persona aún no tiene cuenta: completa sus datos.' : 'Si ya tiene cuenta (aunque sea de otra tienda), se asocia.'} onClose={cerrarForm} width={440}>
           <form onSubmit={agregar} className="cuenta-form">
             <label>Correo
-              <input className="input" type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input className="input" type="email" required autoFocus value={email} onChange={(e) => { setEmail(e.target.value); setPideDatos(false) }} />
             </label>
+            {pideDatos && (
+              <>
+                <label>Nombre completo
+                  <input className="input" required maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+                </label>
+                <label>Contraseña temporal
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <input className="input" required minLength={8} value={clave} onChange={(e) => setClave(e.target.value)} />
+                    <button type="button" className="chip" onClick={() => setClave(generarClave())}>Generar</button>
+                  </div>
+                </label>
+              </>
+            )}
             <label>Rol
               <select className="input" required value={rolId} onChange={(e) => setRolId(e.target.value)}>
                 <option value="">Elige un rol…</option>
@@ -110,7 +154,7 @@ export default function Miembros() {
               </select>
             </label>
             {errorForm && <div className="aviso-error">{errorForm}</div>}
-            <button className="btn" type="submit" disabled={guardando || !rolId}>{guardando ? 'Guardando…' : 'Dar acceso'}</button>
+            <button className="btn" type="submit" disabled={guardando || !rolId}>{guardando ? 'Guardando…' : pideDatos ? 'Crear cuenta y dar acceso' : 'Dar acceso'}</button>
           </form>
         </Modal>
       )}

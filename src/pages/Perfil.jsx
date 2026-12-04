@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { Camera, Mail, Trash2 } from 'lucide-react'
+import { Camera, KeyRound, Mail, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useEmpresa } from '../lib/EmpresaContext'
 import { paquetesActivos } from '../modulos/registro'
 import {
-  CODIGOS_PAIS, datosDePerfil, iniciales, nombreCompleto, separarCelular, usaGoogle, validarCelular, validarCorreo,
+  CODIGOS_PAIS, datosDePerfil, iniciales, nombreCompleto, separarCelular, tieneContrasena, usaGoogle, validarCelular, validarContrasenaNueva, validarCorreo,
 } from '../lib/perfil'
 import Modal from '../components/Modal'
 
@@ -44,6 +44,13 @@ export default function Perfil({ user }) {
   const [correoNuevo, setCorreoNuevo] = useState('')
   const [msgCorreo, setMsgCorreo] = useState(null)
   const archivo = useRef(null)
+  const [claveModal, setClaveModal] = useState(false)
+  const [claveActual, setClaveActual] = useState('')
+  const [claveNueva, setClaveNueva] = useState('')
+  const [claveRepetida, setClaveRepetida] = useState('')
+  const [msgClave, setMsgClave] = useState(null)
+  const [cambiandoClave, setCambiandoClave] = useState(false)
+  const yaTieneClave = tieneContrasena(user)
 
   const nombreMostrado = nombreCompleto({ nombres, apellidos }) || 'Usuario'
   // En produccion los permisos aun se basan en el correo: cambiarlo dejaria al usuario sin acceso.
@@ -89,6 +96,24 @@ export default function Perfil({ user }) {
     const { error } = await supabase.auth.updateUser({ data: { avatar_url: null } })
     setSubiendo(false)
     setMsg(error ? { tipo: 'error', texto: error.message } : { tipo: 'ok', texto: 'Foto eliminada.' })
+  }
+
+  async function cambiarContrasena(ev) {
+    ev.preventDefault()
+    setMsgClave(null)
+    const falla = validarContrasenaNueva(claveNueva, claveRepetida, yaTieneClave ? claveActual : '')
+    if (falla) return setMsgClave({ tipo: 'error', texto: falla })
+    setCambiandoClave(true)
+    if (yaTieneClave) {
+      // se confirma la contraseña actual antes de cambiarla
+      const { error: e0 } = await supabase.auth.signInWithPassword({ email: user.email, password: claveActual })
+      if (e0) { setCambiandoClave(false); return setMsgClave({ tipo: 'error', texto: 'La contraseña actual no es correcta.' }) }
+    }
+    const { error } = await supabase.auth.updateUser({ password: claveNueva })
+    setCambiandoClave(false)
+    if (error) return setMsgClave({ tipo: 'error', texto: error.message })
+    setClaveActual(''); setClaveNueva(''); setClaveRepetida('')
+    setMsgClave({ tipo: 'ok', texto: yaTieneClave ? 'Contraseña actualizada.' : 'Contraseña creada. Ya puedes entrar con tu correo y contraseña.' })
   }
 
   async function pedirCambioCorreo(ev) {
@@ -144,7 +169,9 @@ export default function Perfil({ user }) {
           </div>
           {!puedeCambiarCorreo && (
             <small style={{ color: 'var(--muted)' }}>
-              {usaGoogle(user) ? 'Entras con Google: el correo se cambia desde tu cuenta de Google.' : 'Para cambiar tu correo, pídeselo al administrador del sistema.'}
+              {usaGoogle(user)
+                ? 'Entras con Google: el correo se cambia desde tu cuenta de Google.'
+                : 'Cambiar el correo aún no está disponible en este entorno (los permisos todavía dependen de él). Pídeselo al administrador.'}
             </small>
           )}
         </div>
@@ -166,6 +193,40 @@ export default function Perfil({ user }) {
         {aviso(msg)}
         <button className="btn" type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar cambios'}</button>
       </form>
+
+      <div className="perfil-seccion">
+        <div style={{ fontWeight: 600 }}>Contraseña</div>
+        <small style={{ color: 'var(--muted)' }}>
+          {yaTieneClave ? 'Cámbiala cuando quieras.' : 'Entras con Google. Crea una contraseña para poder entrar también con tu correo.'}
+        </small>
+        <div><button type="button" className="btn secondary" onClick={() => { setMsgClave(null); setClaveModal(true) }}>
+          <KeyRound size={16} strokeWidth={2.4} /> {yaTieneClave ? 'Cambiar contraseña' : 'Crear contraseña'}
+        </button></div>
+      </div>
+
+      {claveModal && (
+        <Modal title={yaTieneClave ? 'Cambiar contraseña' : 'Crear contraseña'} onClose={() => setClaveModal(false)} width={420}>
+          <form onSubmit={cambiarContrasena} className="cuenta-form">
+            {yaTieneClave && (
+              <label>Contraseña actual
+                <input className="input" type="password" required autoComplete="current-password" value={claveActual} onChange={(e) => setClaveActual(e.target.value)} />
+              </label>
+            )}
+            <label>Contraseña nueva
+              <input className="input" type="password" required minLength={8} autoComplete="new-password" value={claveNueva} onChange={(e) => setClaveNueva(e.target.value)} />
+            </label>
+            <label>Repite la contraseña nueva
+              <input className="input" type="password" required minLength={8} autoComplete="new-password" value={claveRepetida} onChange={(e) => setClaveRepetida(e.target.value)} />
+            </label>
+            <small style={{ color: 'var(--muted)' }}>Mínimo 8 caracteres, con letras y números.</small>
+            {aviso(msgClave)}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button type="button" className="chip" onClick={() => setClaveModal(false)}>Cerrar</button>
+              <button className="btn" type="submit" disabled={cambiandoClave}>{cambiandoClave ? 'Guardando…' : 'Guardar'}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
       {correoModal && (
         <Modal title="Cambiar correo" onClose={() => setCorreoModal(false)} width={420}>

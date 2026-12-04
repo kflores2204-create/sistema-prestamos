@@ -21,7 +21,7 @@
 // (RLS) y en el servidor, nunca en el menu.
 import {
   LayoutDashboard, Landmark, CalendarDays, Wallet, ClipboardCheck,
-  Users, UserCog, HandCoins, Receipt, Settings, Network, Store, ShieldCheck, UsersRound, Building2,
+  Users, UserCog, HandCoins, Receipt, Settings, Network, Store, ShieldCheck, Building2,
 } from 'lucide-react'
 
 export const AREAS = [
@@ -76,15 +76,13 @@ export const MODULOS = [
     ],
   },
   {
-    // Todo modulo es un grupo desplegable con sus submodulos. Los de Organizacion (Locales, Roles,
-    // Miembros) llevan paquete 'tenencia': solo aparecen donde la base ya tiene la migracion 0003 (hoy: demo).
+    // Todo modulo es un grupo desplegable con sus submodulos. Los de Organizacion (Locales, Roles) llevan paquete 'tenencia': solo aparecen donde la base ya tiene la migracion 0003 (hoy: demo).
     id: 'configuraciones', area: 'configuracion', paquete: 'nucleo',
     nombre: 'Configuraciones', icono: Settings, roles: ['admin'],
     submodulos: [
       { id: 'equipo', nombre: 'Equipo', icono: UserCog, ruta: '/equipo', vista: 'Equipo' },
       { id: 'locales', nombre: 'Locales', icono: Store, ruta: '/locales', vista: 'Locales', paquete: 'tenencia' },
       { id: 'roles', nombre: 'Roles y permisos', icono: ShieldCheck, ruta: '/roles', vista: 'Roles', paquete: 'tenencia' },
-      { id: 'miembros', nombre: 'Miembros', icono: UsersRound, ruta: '/miembros', vista: 'Miembros', paquete: 'tenencia' },
       // Alta de negocios y eleccion de sus modulos (solo dueno de la plataforma; el servidor lo valida)
       { id: 'negocios', nombre: 'Negocios', icono: Building2, ruta: '/negocios', vista: 'Negocios', paquete: 'tenencia' },
     ],

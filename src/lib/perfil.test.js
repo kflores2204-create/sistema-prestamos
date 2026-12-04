@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validarCorreo, validarCelular, separarCelular, datosDePerfil, nombreCompleto, iniciales, usaGoogle } from './perfil'
+import { tieneContrasena, validarContrasenaNueva, validarCorreo, validarCelular, separarCelular, datosDePerfil, nombreCompleto, iniciales, usaGoogle } from './perfil'
 
 describe('perfil', () => {
   it('valida correos', () => {
@@ -39,5 +39,16 @@ describe('perfil', () => {
   it('detecta cuenta de Google', () => {
     expect(usaGoogle({ app_metadata: { provider: 'google' } })).toBe(true)
     expect(usaGoogle({ app_metadata: { provider: 'email' } })).toBe(false)
+  })
+  it('valida la contraseña nueva', () => {
+    expect(validarContrasenaNueva('abc123', 'abc123')).toMatch(/8 caracteres/)
+    expect(validarContrasenaNueva('sololetras', 'sololetras')).toMatch(/letras y números/)
+    expect(validarContrasenaNueva('Clave1234', 'Clave12345')).toMatch(/no coinciden/)
+    expect(validarContrasenaNueva('Clave1234', 'Clave1234', 'Clave1234')).toMatch(/distinta/)
+    expect(validarContrasenaNueva('Clave1234', 'Clave1234', 'Otra1234')).toBeNull()
+  })
+  it('detecta si la cuenta tiene contraseña', () => {
+    expect(tieneContrasena({ app_metadata: { providers: ['google', 'email'] } })).toBe(true)
+    expect(tieneContrasena({ app_metadata: { provider: 'google' } })).toBe(false)
   })
 })

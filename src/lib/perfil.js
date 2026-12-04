@@ -57,3 +57,17 @@ export function iniciales(nombre) {
 export function usaGoogle(user) {
   return (user?.app_metadata?.providers || [user?.app_metadata?.provider]).includes('google')
 }
+
+/** ¿La cuenta ya tiene contraseña (proveedor email)? Si solo entra con Google, "cambiar" es "crear". */
+export function tieneContrasena(user) {
+  return (user?.app_metadata?.providers || [user?.app_metadata?.provider]).includes('email')
+}
+
+/** Devuelve un texto de error o null si la contraseña nueva es aceptable. */
+export function validarContrasenaNueva(nueva, repetida, actual = '') {
+  if (String(nueva || '').length < 8) return 'La contraseña nueva debe tener al menos 8 caracteres.'
+  if (!/[A-Za-z]/.test(nueva) || !/\d/.test(nueva)) return 'Usa letras y números en la contraseña.'
+  if (nueva !== repetida) return 'Las contraseñas no coinciden.'
+  if (actual && nueva === actual) return 'La contraseña nueva debe ser distinta de la actual.'
+  return null
+}
