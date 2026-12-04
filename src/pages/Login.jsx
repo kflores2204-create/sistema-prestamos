@@ -34,7 +34,7 @@ export default function Login() {
   return (
     <div className="login-screen">
       <div className="login-wrap">
-        <div className="login-card">
+        <div className="login-card fijo-claro">
           <img src="/logo-confianza-horizontal.png" alt="Confianza Prestamos" className="login-logo" />
           <p>Panel personal de gestion de prestamos.</p>
 

@@ -209,7 +209,7 @@ export default function ClienteModalCrear({ nombreInicial, clienteInicial, onClo
               <input className="input" required value={form.nombre} onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))} />
             </label>
             {errorConsulta && (
-              <p style={{ fontSize: 12, color: '#b42318', margin: 0 }}>
+              <p style={{ fontSize: 12, color: 'var(--red)', margin: 0 }}>
                 No se pudo consultar el documento: {errorConsulta} Puedes escribir el nombre a mano.
               </p>
             )}

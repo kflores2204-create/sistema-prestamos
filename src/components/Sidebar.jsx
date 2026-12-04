@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { LogOut, ChevronDown, Search, LifeBuoy, UserRound } from 'lucide-react'
+import { LogOut, ChevronDown, Search, LifeBuoy, UserRound, Moon, Sun } from 'lucide-react'
 import { signOut } from '../lib/supabase'
 import { useEmpresa } from '../lib/EmpresaContext'
+import { setPreferencia, useTemaEfectivo } from '../lib/tema'
 import { menuPara, filtrarMenu, paquetesActivos, hojaActiva } from '../modulos/registro'
 
 function ConfirmModal({ titulo, mensaje, onCancelar, onConfirmar }) {
@@ -114,6 +115,7 @@ export default function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
   const { empresaActual } = useEmpresa()
   const [confirmando, setConfirmando] = useState(false)
   const [verSoporte, setVerSoporte] = useState(false)
+  const tema = useTemaEfectivo()
   const avatarUrl = user?.user_metadata?.avatar_url || ''
   const urlSoporte = import.meta.env.VITE_SOPORTE_URL || ''
   const [busqueda, setBusqueda] = useState('')
@@ -174,6 +176,11 @@ export default function Sidebar({ user, sidebarOpen, setSidebarOpen }) {
             {urlSoporte
               ? <a className="nav-accion" href={urlSoporte} target="_blank" rel="noopener noreferrer"><LifeBuoy size={20} strokeWidth={2} /><span>Soporte</span></a>
               : <button type="button" className="nav-accion" onClick={() => setVerSoporte(true)}><LifeBuoy size={20} strokeWidth={2} /><span>Soporte</span></button>}
+            <button type="button" className="nav-accion" onClick={() => setPreferencia(tema === 'oscuro' ? 'claro' : 'oscuro')}
+              aria-label={tema === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
+              {tema === 'oscuro' ? <Sun size={20} strokeWidth={2} /> : <Moon size={20} strokeWidth={2} />}
+              <span>{tema === 'oscuro' ? 'Claro' : 'Oscuro'}</span>
+            </button>
             <NavLink to="/perfil" className={({ isActive }) => `nav-accion ${isActive ? 'active' : ''}`}>
               {avatarUrl
                 ? <img className="nav-accion-avatar" src={avatarUrl} alt="" referrerPolicy="no-referrer" />

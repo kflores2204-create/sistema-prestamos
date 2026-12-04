@@ -117,7 +117,7 @@ function EquipoAnterior() {
       )}
 
       {mostrarForm && (
-        <form onSubmit={crear} className="drawer-info" style={{ background: 'white', border: '1px solid var(--border)', borderRadius: 12, padding: 20, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 420 }}>
+        <form onSubmit={crear} className="drawer-info" style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: 20, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 420 }}>
           <label>Nombre completo
             <input className="input" required value={nombre} onChange={(e) => setNombre(e.target.value)} />
           </label>
