@@ -3,10 +3,8 @@
 //             en la pestaña Pagos, "Registra pagos".
 //  derecha: tipos de orden, spot, detalles, cliente, Pedido / Datos / Pagos, cupón, cortesía, subtotal y
 //           el botón dividido "Crear y finalizar S/ X".
+// Distribución de IDPOS con los colores y la letra del sistema (claro/oscuro).
 // Se guarda en UNA llamada: crear_orden_pos (migración 0016).
-import '@fontsource/poppins/400.css'
-import '@fontsource/poppins/500.css'
-import '@fontsource/poppins/600.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
