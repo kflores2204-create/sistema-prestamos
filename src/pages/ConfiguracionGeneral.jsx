@@ -1,39 +1,11 @@
 import { useSearchParams } from 'react-router-dom'
-import { Monitor, Moon, Sun, Palette, Building2 } from 'lucide-react'
+import { Building2 } from 'lucide-react'
 import { useEmpresa } from '../lib/EmpresaContext'
-import { setPreferencia, usePreferenciaTema } from '../lib/tema'
 import { paquetesActivos } from '../modulos/registro'
 import { PAQUETES, PAQUETES_PROXIMOS } from '../lib/paquetes'
 import { SECCIONES_GENERAL, ETIQUETA_ROL, seccionValida } from '../lib/configuracionGeneral'
 
-const OPCIONES_TEMA = [
-  { id: 'sistema', nombre: 'Sistema', icono: Monitor, muestra: ['#f8fafc', '#0b0f1a'] },
-  { id: 'claro', nombre: 'Claro', icono: Sun, muestra: ['#f8fafc', '#ffffff'] },
-  { id: 'oscuro', nombre: 'Oscuro', icono: Moon, muestra: ['#0b0f1a', '#121826'] },
-]
-
-const ICONOS = { apariencia: Palette, organizacion: Building2 }
-
-function Apariencia() {
-  const preferencia = usePreferenciaTema()
-  return (
-    <section aria-labelledby="sec-apariencia">
-      <h3 id="sec-apariencia" className="config-titulo">Apariencia</h3>
-      <p className="config-detalle">
-        Elige cómo se ve el sistema en este dispositivo. “Sistema” sigue la configuración de tu celular o computadora.
-        También puedes alternar claro/oscuro con el botón de arriba del menú.
-      </p>
-      <div className="tema-opciones" role="radiogroup" aria-label="Tema">
-        {OPCIONES_TEMA.map(({ id, nombre, icono: Icono, muestra }) => (
-          <button key={id} type="button" role="radio" aria-checked={preferencia === id} className="tema-opcion" onClick={() => setPreferencia(id)}>
-            <span className="tema-muestra" aria-hidden="true"><i style={{ background: muestra[0] }} /><i style={{ background: muestra[1] }} /></span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icono size={15} strokeWidth={2.2} /> {nombre}</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  )
-}
+const ICONOS = { organizacion: Building2 }
 
 function Organizacion() {
   const { empresaActual } = useEmpresa()
@@ -63,7 +35,7 @@ function Organizacion() {
   )
 }
 
-const PANELES = { apariencia: Apariencia, organizacion: Organizacion }
+const PANELES = { organizacion: Organizacion }
 
 export default function ConfiguracionGeneral() {
   const [params, setParams] = useSearchParams()

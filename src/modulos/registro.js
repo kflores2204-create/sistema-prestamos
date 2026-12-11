@@ -100,7 +100,7 @@ export const MODULOS = [
     id: 'configuraciones', area: 'configuracion', paquete: 'nucleo',
     nombre: 'Configuraciones', icono: Settings, roles: ['admin'],
     submodulos: [
-      // Ajustes de la empresa y del sistema, con submodulos internos (Apariencia, Organizacion…)
+      // Ajustes de la empresa, con submodulos internos (Organizacion…). El tema se cambia con el boton sol/luna.
       { id: 'general', nombre: 'General', icono: SlidersHorizontal, ruta: '/configuracion', vista: 'ConfiguracionGeneral', exacta: true },
       { id: 'equipo', nombre: 'Equipo', icono: UserCog, ruta: '/equipo', vista: 'Equipo' },
       {
