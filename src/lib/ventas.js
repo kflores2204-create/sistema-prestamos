@@ -98,3 +98,38 @@ export function descargarArchivo(nombre, contenido, tipo = 'text/csv;charset=utf
 export function nuevaClave() {
   return (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`)
 }
+
+/** "hace 5 minutos", "hace 2 horas", "hace 3 días" (para las tarjetas de órdenes). */
+export function haceTiempo(iso, ahora = new Date()) {
+  const s = Math.max(0, Math.round((ahora - new Date(iso)) / 1000))
+  if (s < 60) return 'hace un momento'
+  const m = Math.round(s / 60)
+  if (m < 60) return `hace ${m} ${m === 1 ? 'minuto' : 'minutos'}`
+  const h = Math.round(m / 60)
+  if (h < 24) return `hace ${h} ${h === 1 ? 'hora' : 'horas'}`
+  const d = Math.round(h / 24)
+  if (d < 31) return `hace ${d} ${d === 1 ? 'día' : 'días'}`
+  const me = Math.round(d / 30)
+  return `hace ${me} ${me === 1 ? 'mes' : 'meses'}`
+}
+
+/** Minutos que lleva abierta una orden (para resaltar las que demoran). */
+export function minutosAbierta(iso, ahora = new Date()) {
+  return Math.max(0, Math.floor((ahora - new Date(iso)) / 60000))
+}
+
+/** Titulo de la tarjeta: "SP 03 - Humberto", "Lucía Ramos" u "OV-000005". */
+export function tituloOrden(o) {
+  const partes = [o.mesa, o.cliente_nombre].filter(Boolean)
+  return partes.length ? partes.join(' - ') : numeroOV(o.numero)
+}
+
+/** Filtra órdenes por texto (cliente, mesa, instrucción o número) y vendedor. */
+export function filtrarOrdenes(ordenes, { texto = '', vendedor = '', zona = '', tipo = '' } = {}) {
+  const q = texto.trim().toLowerCase()
+  return (ordenes || []).filter((o) =>
+    (!zona || o.zona_id === zona)
+    && (!tipo || o.tipo_orden === tipo)
+    && (!vendedor || o.vendedor_nombre === vendedor)
+    && (!q || [o.cliente_nombre, o.mesa, o.nota, numeroOV(o.numero), String(o.numero)].some((v) => v && String(v).toLowerCase().includes(q))))
+}
