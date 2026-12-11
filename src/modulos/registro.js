@@ -101,13 +101,12 @@ export const MODULOS = [
     nombre: 'Configuraciones', icono: Settings, roles: ['admin'],
     submodulos: [
       // Ajustes de la empresa, con submodulos internos (Organizacion…). El tema se cambia con el boton sol/luna.
-      { id: 'general', nombre: 'General', icono: SlidersHorizontal, ruta: '/configuracion', vista: 'ConfiguracionGeneral' },
-      { id: 'equipo', nombre: 'Equipo', icono: UserCog, ruta: '/equipo', vista: 'Equipo' },
       {
-        id: 'locales', nombre: 'Locales', icono: Store, ruta: '/locales', vista: 'Locales', paquete: 'tenencia',
-        // Estructura de un local (pisos, zonas, cajas, series): mantiene "Locales" resaltado.
-        internas: [{ ruta: '/locales/:id', vista: 'LocalEstructura' }],
+        id: 'general', nombre: 'General', icono: SlidersHorizontal, ruta: '/configuracion', vista: 'ConfiguracionGeneral', exacta: true,
+        // Sucursales y su layout (pisos, zonas, cajas, series, componentes) viven dentro de General, como en IDPOS.
+        internas: [{ ruta: '/locales', vista: 'Locales', paquete: 'tenencia' }, { ruta: '/locales/:id', vista: 'LocalEstructura', paquete: 'tenencia' }],
       },
+      { id: 'equipo', nombre: 'Equipo', icono: UserCog, ruta: '/equipo', vista: 'Equipo' },
       { id: 'roles', nombre: 'Roles y permisos', icono: ShieldCheck, ruta: '/roles', vista: 'Roles', paquete: 'tenencia' },
       // Alta de negocios y eleccion de sus modulos (solo dueno de la plataforma; el servidor lo valida)
       { id: 'negocios', nombre: 'Negocios', icono: Building2, ruta: '/negocios', vista: 'Negocios', paquete: 'tenencia' },
@@ -169,7 +168,7 @@ export function todasLasRutas() {
       const entrada = { paquete: h.paquete, roles: h.roles }
       rutas.push({ ruta: h.ruta, vista: h.vista, moduloId: m.id, entradaId: h.id, ...entrada })
       for (const i of h.internas || []) {
-        rutas.push({ ruta: i.ruta, vista: i.vista, moduloId: m.id, entradaId: h.id, ...entrada })
+        rutas.push({ ruta: i.ruta, vista: i.vista, moduloId: m.id, entradaId: h.id, ...entrada, paquete: i.paquete ?? entrada.paquete })
       }
     }
   }

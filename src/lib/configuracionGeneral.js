@@ -1,15 +1,9 @@
-// Submodulos internos de Configuraciones > General. El tema claro/oscuro NO va aqui: se cambia con el
-// boton sol/luna del menu. Para sumar uno: agregarlo aqui y
-// renderizarlo en src/pages/ConfiguracionGeneral.jsx (mismo `id`).
-export const SECCIONES_GENERAL = [
-  { id: 'organizacion', nombre: 'Organización', detalle: 'Datos de la empresa y módulos activos' },
-]
+// Secciones internas de Configuraciones > General (el detalle vive en ./configuracion.js, agrupado como IDPOS).
+// El tema claro/oscuro NO va aqui: se cambia con el boton sol/luna del menu.
+import { GRUPOS_CONFIG, SECCION_CONFIG_POR_DEFECTO, seccionConfigValida } from './configuracion'
 
-export const SECCION_POR_DEFECTO = 'organizacion'
-
-/** Id de seccion valido: si viene vacio o desconocido (ej. un enlace viejo) vuelve a la primera. */
-export function seccionValida(id) {
-  return SECCIONES_GENERAL.some((s) => s.id === id) ? id : SECCION_POR_DEFECTO
-}
+export const SECCIONES_GENERAL = GRUPOS_CONFIG.flatMap((g) => g.secciones.filter((s) => !s.enlace))
+export const SECCION_POR_DEFECTO = SECCION_CONFIG_POR_DEFECTO
+export const seccionValida = seccionConfigValida
 
 export const ETIQUETA_ROL = { admin: 'Administrador', miembro: 'Miembro' }

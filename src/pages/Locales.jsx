@@ -129,7 +129,7 @@ export default function Locales() {
   )
 }
 
-function PasarAProduccion({ local, conteo, onClose, onListo }) {
+export function PasarAProduccion({ local, conteo, onClose, onListo }) {
   const [direccion, setDireccion] = useState(local.direccion_fiscal || '')
   const [ubigeo, setUbigeo] = useState(local.ubigeo || '')
   const [guardando, setGuardando] = useState(false)

@@ -14,6 +14,7 @@ const PESTANAS = [
   { id: 'zonas', nombre: 'Zonas de trabajo' },
   { id: 'cajas', nombre: 'Cajas' },
   { id: 'series', nombre: 'Series' },
+  { id: 'componentes', nombre: 'Componentes' },
 ]
 
 function Estado({ activo }) {
@@ -36,18 +37,19 @@ export default function LocalEstructura() {
   const cargar = useCallback(async () => {
     if (!empresaActual) return
     const filtro = (t) => supabase.from(t).select('*').eq('local_id', localId)
-    const [l, p, z, c, s] = await Promise.all([
+    const [l, p, z, c, s, co] = await Promise.all([
       supabase.from('locales').select('id, nombre, codigo, modo').eq('id', localId).maybeSingle(),
       filtro('pisos').order('orden'),
       filtro('zonas_trabajo').order('orden'),
       filtro('cajas').order('nombre'),
       filtro('series_comprobante').order('tipo').order('serie'),
+      filtro('componentes').order('orden').order('nombre'),
     ])
     const fallo = [l, p, z, c, s].find((r) => r.error)
     if (fallo) { setError(`No se pudo cargar: ${fallo.error.message}`); return }
     setError('')
     setLocal(l.data)
-    setDatos({ pisos: p.data, zonas: z.data, cajas: c.data, series: s.data })
+    setDatos({ pisos: p.data, zonas: z.data, cajas: c.data, series: s.data, componentes: co.data || [] })
   }, [empresaActual, localId])
   useEffect(() => { cargar() }, [cargar])
 
@@ -58,6 +60,13 @@ export default function LocalEstructura() {
     if (cerrarModal) setModal(null)
     cargar()
     return true
+  }
+
+  async function guardarVarios(filas) {
+    setError('')
+    const { error: e } = await supabase.from('componentes').insert(filas.map((f) => ({ empresa_id: empresaActual.id, local_id: localId, ...f })))
+    if (e) { setError(e.code === '23505' ? 'Ya existe un componente con ese nombre en la zona.' : mensajeError(e, 'crear los componentes')); return false }
+    cargar(); return true
   }
 
   async function alternar(tabla, fila) {
@@ -72,14 +81,14 @@ export default function LocalEstructura() {
 
   return (
     <div>
-      <Link to="/locales" className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
-        <ArrowLeft size={14} /> Locales
+      <Link to="/configuracion?seccion=sucursales" className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+        <ArrowLeft size={14} /> Sucursales
       </Link>
       <div className="pagina-cabecera">
-        <h2>{local?.nombre || 'Local'}</h2>
+        <h2>Configuración de local{local?.nombre ? ` · ${local.nombre}` : ''}</h2>
         {local?.modo && <span className={`badge ${local.modo === 'produccion' ? 'pagado' : 'en-proceso'}`}>{ETIQUETA_MODO[local.modo]}</span>}
       </div>
-      <p className="pagina-sub">Estructura física y comprobantes de este local: pisos, zonas de trabajo, cajas y series.</p>
+      <p className="pagina-sub">Define la estructura de pisos, zonas de trabajo, cajas, series y componentes (mesas, taburetes, habitaciones).</p>
       {error && <div className="aviso-error">{error}</div>}
 
       <div className="tabs-simple" role="tablist">
@@ -166,11 +175,73 @@ export default function LocalEstructura() {
         <p className="config-nota">Este local está en modo demo: puedes configurar las series, pero no se emiten comprobantes reales hasta pasarlo a producción.</p>
       )}
 
+      {pestana === 'componentes' && (
+        <table className="table-cards">
+          <thead><tr><th>Componente</th><th>Zona de trabajo</th><th>Tipo</th><th>Capacidad</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            {(cargando || datos?.componentes.length === 0) && <Vacio cargando={cargando} columnas={6} texto="Aún no hay componentes. Crea las mesas de cada zona." />}
+            {datos?.componentes.map((m) => (
+              <tr key={m.id}>
+                <td data-label="Componente">{m.nombre}</td>
+                <td data-label="Zona de trabajo">{datos.zonas.find((z) => z.id === m.zona_id)?.nombre || '—'}</td>
+                <td data-label="Tipo">{TIPOS_COMPONENTE.find(([v]) => v === m.tipo)?.[1] || m.tipo}</td>
+                <td data-label="Capacidad">{m.capacidad}</td>
+                <td data-label="Estado"><Estado activo={m.activo} /></td>
+                <td data-label=""><button className="chip" onClick={() => alternar('componentes', m)}>{m.activo ? 'Desactivar' : 'Activar'}</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {modal === 'componentes' && <FormComponentes zonas={(datos?.zonas || []).filter((z) => z.activo)} existentes={datos?.componentes || []}
+        onGuardar={async (filas) => { const ok = await guardarVarios(filas); if (ok) setModal(null) }} onClose={() => setModal(null)} />}
       {modal === 'pisos' && <FormPiso onGuardar={(f) => guardar('pisos', f)} onClose={() => setModal(null)} />}
       {modal === 'cajas' && <FormCaja onGuardar={(f) => guardar('cajas', f)} onClose={() => setModal(null)} />}
       {modal === 'zonas' && <FormZona pisos={datos?.pisos || []} cajas={datos?.cajas || []} onGuardar={(f) => guardar('zonas_trabajo', f)} onClose={() => setModal(null)} />}
       {modal === 'series' && <FormSerie cajas={datos?.cajas || []} onGuardar={(f) => guardar('series_comprobante', f)} onClose={() => setModal(null)} />}
     </div>
+  )
+}
+
+const TIPOS_COMPONENTE = [['mesa', 'Mesa'], ['taburete', 'Taburete'], ['habitacion', 'Habitación'], ['otro', 'Otro']]
+
+// Crea uno o varios componentes: prefijo + desde/hasta (SP 01 … SP 16)
+function FormComponentes({ zonas, existentes, onGuardar, onClose }) {
+  const [f, setF] = useState({ zona_id: zonas[0]?.id || '', tipo: 'mesa', prefijo: 'M', desde: 1, hasta: 10, capacidad: 4 })
+  const [aviso, setAviso] = useState('')
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  const desde = Number(f.desde); const hasta = Number(f.hasta)
+  const nombres = Number.isInteger(desde) && Number.isInteger(hasta) && hasta >= desde && hasta - desde < 100
+    ? Array.from({ length: hasta - desde + 1 }, (_, i) => `${f.prefijo.trim().toUpperCase()} ${String(desde + i).padStart(2, '0')}`.trim()) : []
+  async function enviar(e) {
+    e.preventDefault()
+    if (!f.zona_id) return setAviso('Elige la zona de trabajo.')
+    if (!nombres.length) return setAviso('Revisa el rango (máximo 100 por vez).')
+    const ya = new Set(existentes.filter((x) => x.zona_id === f.zona_id).map((x) => x.nombre))
+    const nuevos = nombres.filter((n) => !ya.has(n))
+    if (!nuevos.length) return setAviso('Esos componentes ya existen en la zona.')
+    const cap = Math.max(1, Math.min(99, Number(f.capacidad) || 1))
+    await onGuardar(nuevos.map((nombre, i) => ({ zona_id: f.zona_id, nombre, tipo: f.tipo, capacidad: cap, orden: desde + i })))
+  }
+  return (
+    <Modal title="Nuevos componentes" subtitle="Mesas, taburetes o habitaciones de una zona de trabajo." onClose={onClose} width={480}>
+      {!zonas.length ? <p className="pagina-sub">Primero crea una zona de trabajo.</p> : (
+        <form className="cuenta-form" onSubmit={enviar}>
+          <label>Zona de trabajo<select className="input" value={f.zona_id} onChange={(e) => set('zona_id', e.target.value)}>{zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}</select></label>
+          <label>Tipo<select className="input" value={f.tipo} onChange={(e) => set('tipo', e.target.value)}>{TIPOS_COMPONENTE.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+          <div className="grid-2">
+            <label>Prefijo<input className="input" maxLength={10} value={f.prefijo} onChange={(e) => set('prefijo', e.target.value)} /></label>
+            <label>Capacidad (personas)<input className="input" type="number" min={1} max={99} value={f.capacidad} onChange={(e) => set('capacidad', e.target.value)} /></label>
+            <label>Desde<input className="input" type="number" min={0} value={f.desde} onChange={(e) => set('desde', e.target.value)} /></label>
+            <label>Hasta<input className="input" type="number" min={0} value={f.hasta} onChange={(e) => set('hasta', e.target.value)} /></label>
+          </div>
+          {nombres.length > 0 && <p className="config-nota" style={{ margin: 0 }}>Se crearán: {nombres.slice(0, 6).join(', ')}{nombres.length > 6 ? ` … ${nombres[nombres.length - 1]}` : ''} ({nombres.length})</p>}
+          {aviso && <div className="aviso-error">{aviso}</div>}
+          <button className="btn">Crear</button>
+        </form>
+      )}
+    </Modal>
   )
 }
 
