@@ -83,7 +83,11 @@ export const MODULOS = [
       // Ajustes de la empresa y del sistema, con submodulos internos (Apariencia, Organizacion…)
       { id: 'general', nombre: 'General', icono: SlidersHorizontal, ruta: '/configuracion', vista: 'ConfiguracionGeneral' },
       { id: 'equipo', nombre: 'Equipo', icono: UserCog, ruta: '/equipo', vista: 'Equipo' },
-      { id: 'locales', nombre: 'Locales', icono: Store, ruta: '/locales', vista: 'Locales', paquete: 'tenencia' },
+      {
+        id: 'locales', nombre: 'Locales', icono: Store, ruta: '/locales', vista: 'Locales', paquete: 'tenencia',
+        // Estructura de un local (pisos, zonas, cajas, series): mantiene "Locales" resaltado.
+        internas: [{ ruta: '/locales/:id', vista: 'LocalEstructura' }],
+      },
       { id: 'roles', nombre: 'Roles y permisos', icono: ShieldCheck, ruta: '/roles', vista: 'Roles', paquete: 'tenencia' },
       // Alta de negocios y eleccion de sus modulos (solo dueno de la plataforma; el servidor lo valida)
       { id: 'negocios', nombre: 'Negocios', icono: Building2, ruta: '/negocios', vista: 'Negocios', paquete: 'tenencia' },
