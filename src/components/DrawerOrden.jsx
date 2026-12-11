@@ -236,7 +236,10 @@ export default function DrawerOrden({ id, empresaId, nombreLocal, onClose, onCam
             {cargos && <>
               <p className="tenue"><span>Delivery</span><span>{soles(o.monto_delivery)}</span></p>
               <p className="tenue"><span>Op. gravada</span><span>{soles(o.gravada)}</span></p>
-              <p className="tenue"><span>IGV (18%)</span><span>{soles(o.igv)}</span></p>
+              {Number(o.isc) > 0 && <p className="tenue"><span>ISC</span><span>{soles(o.isc)}</span></p>}
+              <p className="tenue"><span>IGV</span><span>{soles(o.igv)}</span></p>
+              <p className="tenue"><span>Recargo al consumo</span><span>{soles(o.recargo)}</span></p>
+              <p className="tenue"><span>ICBPER (bolsas)</span><span>{soles(o.icbper)}</span></p>
             </>}
             {o.estado === 'anulada' && <p className="ip-nota">Anulada: {o.motivo_anulacion}</p>}
           </div>

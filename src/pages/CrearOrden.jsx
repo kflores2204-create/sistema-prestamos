@@ -16,10 +16,11 @@ import { Interruptor, ClientePOS } from '../components/PosComunes'
 import { useLocalesReservas } from './Agenda'
 import { imprimirPrecuenta } from './OrdenesVenta'
 import { ICONO_TIPO } from '../lib/tiposOrden'
-import { categoriasConRuta, nuevaClave } from '../lib/ventas'
+import { nuevaClave } from '../lib/ventas'
 import { mensajeErrorReservas } from '../lib/reservas'
+import { tasasDe, totalesConImpuestos } from '../lib/impuestosVenta'
 import {
-  METODOS_POS, metodoPorId, TIPOS_CON_MESA, TIPOS_CON_DELIVERY, pagarPorDefecto, totalesPedido, pagoVacio, repartir,
+  METODOS_POS, metodoPorId, TIPOS_CON_MESA, TIPOS_CON_DELIVERY, pagarPorDefecto, pagoVacio, repartir,
   resumenPagos, validarOrden, armarPayload, puedeFinalizar,
 } from '../lib/pos'
 
@@ -81,18 +82,19 @@ export default function CrearOrden() {
   const cargar = useCallback(async () => {
     if (!localId || !empresaId) return
     setCargando(true)
-    const [z, c, o, p, cg] = await Promise.all([
+    const [z, c, o, p, cg, im] = await Promise.all([
       supabase.from('zonas_trabajo').select('id, nombre, orden, tipos_orden, caja_id').eq('local_id', localId).eq('activo', true).order('orden').order('nombre'),
       supabase.from('componentes').select('id, zona_id, nombre, tipo, capacidad, orden').eq('local_id', localId).eq('activo', true).order('orden').order('nombre'),
       supabase.from('ordenes_venta').select('id, componente_id, pax, total').eq('local_id', localId).eq('flujo', 'aceptada').neq('estado', 'anulada').not('componente_id', 'is', null),
-      supabase.from('productos').select('id, sku, nombre, precio, categoria_id, imagen_url').eq('empresa_id', empresaId).eq('activo', true).order('nombre'),
-      supabase.from('categorias').select('id, nombre, padre_id, activo').eq('empresa_id', empresaId).eq('activo', true),
+      supabase.from('productos').select('id, sku, nombre, precio, categoria_id, imagen_url, afecto_igv, igv_id, impuestos').order('orden').eq('empresa_id', empresaId).eq('activo', true).order('nombre'),
+      supabase.from('categorias').select('id, nombre, padre_id, activo, orden').eq('empresa_id', empresaId).eq('activo', true),
+      supabase.from('impuestos').select('id, tipo, porcentaje, monto, predeterminado, activo').eq('empresa_id', empresaId),
     ])
     setCargando(false)
     const err = z.error || c.error || o.error || p.error
     if (err) { setErrorCarga(mensajeErrorReservas(err, 'cargar el punto de venta')); setProductos([]); return }
     setErrorCarga('')
-    setZonas(z.data); setMesas(c.data); setProductos(p.data); setCategorias(cg.data || [])
+    setZonas(z.data); setMesas(c.data); setProductos(p.data.map((x) => ({ ...x, tasas: tasasDe(x, im.data || []) }))); setCategorias(cg.data || [])
     setOcupadas(Object.fromEntries(o.data.map((x) => [x.componente_id, x])))
   }, [localId, empresaId])
   useEffect(() => { cargar() }, [cargar])
@@ -122,7 +124,7 @@ export default function CrearOrden() {
     if (tab === 'pagos' && !pagarPorDefecto(t)) setTab('pedido')
   }
 
-  const totales = totalesPedido(lineas, { delivery: conDelivery ? delivery : 0, cortesia })
+  const totales = totalesConImpuestos(lineas, { delivery: conDelivery ? delivery : 0, cortesia })
   const resumen = resumenPagos(pagos, totales.total)
   const cobra = pagar && !cortesia && totales.total > 0
   const finalizable = puedeFinalizar({ pagar: cobra, pagos, total: totales.total, cortesia, lineas })
@@ -132,13 +134,16 @@ export default function CrearOrden() {
   }, [totales.total])
 
   // Catálogo
-  const cats = useMemo(() => categoriasConRuta(categorias).filter((c) => (productos || []).some((p) => p.categoria_id === c.id)), [categorias, productos])
+  // Pestañas = categorías principales; cada una incluye los productos de sus subcategorías
+  const raizDe = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.padre_id || c.id])), [categorias])
+  const cats = useMemo(() => categorias.filter((c) => !c.padre_id && (productos || []).some((p) => raizDe[p.categoria_id] === c.id))
+    .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.nombre.localeCompare(b.nombre, 'es')).map((c) => ({ ...c, ruta: c.nombre })), [categorias, productos, raizDe])
   useEffect(() => { if (!cat && cats.length) setCat(favoritos.length ? 'favoritos' : cats[0].id) }, [cats.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const q = buscar.trim().toLowerCase()
   const visibles = (productos || []).filter((p) => {
     if (q) return p.nombre.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
     if (cat === 'favoritos') return favoritos.includes(p.id)
-    return !cat || p.categoria_id === cat
+    return !cat || raizDe[p.categoria_id] === cat
   })
   const cantidadDe = (id) => lineas.filter((l) => l.id === id).reduce((a, l) => a + l.cantidad, 0)
   const agregar = (p) => setLineas((ls) => ls.some((l) => l.id === p.id) ? ls.map((l) => l.id === p.id ? { ...l, cantidad: l.cantidad + 1 } : l) : [...ls, { ...p, cantidad: 1, comentario: '' }])
@@ -224,7 +229,7 @@ export default function CrearOrden() {
           {errorCarga && <div className="aviso-error" role="alert" style={{ margin: 12 }}>{errorCarga}</div>}
           <div className={`ip-productos ${vistaLista ? 'lista' : ''}`}>
             {productos === null && Array.from({ length: 10 }).map((_, i) => <div key={i} className="ip-prod esqueleto" aria-hidden="true" />)}
-            {productos?.length === 0 && !errorCarga && <p className="ip-nota">No hay productos activos. Créalos en Ventas › Catálogo.</p>}
+            {productos?.length === 0 && !errorCarga && <p className="ip-nota">No hay productos activos. Créalos en Ventas › Productos.</p>}
             {productos?.length > 0 && !visibles.length && <p className="ip-nota">{cat === 'favoritos' && !q ? 'Marca productos con el corazón para verlos aquí.' : 'Nada coincide con la búsqueda.'}</p>}
             {visibles.map((p) => {
               const n = cantidadDe(p.id)
@@ -348,6 +353,9 @@ export default function CrearOrden() {
           </>}
 
           <div className="ip-subtotal">
+            {!cortesia && (totales.recargo > 0 || totales.icbper > 0 || totales.delivery > 0) && <p><span>Productos</span><span>{soles(totales.subtotal)}</span></p>}
+            {totales.recargo > 0 && !cortesia && <p><span>Recargo al consumo</span><span>{soles(totales.recargo)}</span></p>}
+            {totales.icbper > 0 && !cortesia && <p><span>ICBPER (bolsas)</span><span>{soles(totales.icbper)}</span></p>}
             {totales.delivery > 0 && !cortesia && <p><span>Delivery</span><span>{soles(totales.delivery)}</span></p>}
             {cortesia && lineas.length > 0 && <p><span>Cortesía</span><span>-{soles(totales.subtotal)}</span></p>}
             {(lineas.length > 0 || tab !== 'pedido') && <p className="fuerte"><span>Subtotal</span><span>S/{totales.total.toFixed(2)}</span></p>}

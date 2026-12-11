@@ -52,7 +52,7 @@ export default function OrdenesVenta() {
       { titulo: 'OV', valor: (o) => numeroOV(o.numero) },
       { titulo: 'Fecha', valor: (o) => fechaISOEnZona(new Date(o.creado_en)) }, { titulo: 'Hora', valor: (o) => horaEnZona(o.creado_en) },
       { titulo: 'Cliente', valor: 'cliente_nombre' }, { titulo: 'Origen', valor: 'origen' }, { titulo: 'Tipo', valor: (o) => nombreTipoOrden(o.tipo_orden) },
-      { titulo: 'Gravada', valor: 'gravada' }, { titulo: 'Exonerada', valor: 'exonerada' }, { titulo: 'IGV', valor: 'igv' }, { titulo: 'Total', valor: 'total' },
+      { titulo: 'Gravada', valor: 'gravada' }, { titulo: 'Exonerada', valor: 'exonerada' }, { titulo: 'IGV', valor: 'igv' }, { titulo: 'ISC', valor: 'isc' }, { titulo: 'Recargo', valor: 'recargo' }, { titulo: 'ICBPER', valor: 'icbper' }, { titulo: 'Total', valor: 'total' },
       { titulo: 'Pagado', valor: (o) => totalPagado(o.pagos_orden) }, { titulo: 'Estado', valor: (o) => ESTADOS_ORDEN[o.estado].nombre },
     ]))
   }
@@ -186,7 +186,10 @@ export function DetalleOrden({ id, empresaId, nombreLocal, onClose, onCambio }) 
           {o.cortesia && <tr><td colSpan={3}>Cortesía</td><td style={{ textAlign: 'right' }}>sin costo</td></tr>}
           {Number(o.gravada) > 0 && <tr><td colSpan={3}>Op. gravada</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.gravada)}</td></tr>}
           {Number(o.exonerada) > 0 && <tr><td colSpan={3}>Op. exonerada</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.exonerada)}</td></tr>}
-          <tr><td colSpan={3}>IGV (18%)</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.igv)}</td></tr>
+          {Number(o.isc) > 0 && <tr><td colSpan={3}>ISC</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.isc)}</td></tr>}
+          <tr><td colSpan={3}>IGV</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.igv)}</td></tr>
+          {Number(o.recargo) > 0 && <tr><td colSpan={3}>Recargo al consumo</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.recargo)}</td></tr>}
+          {Number(o.icbper) > 0 && <tr><td colSpan={3}>ICBPER (bolsas)</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.icbper)}</td></tr>}
           <tr className="total"><td colSpan={3}>Total</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.total)}</td></tr>
         </tfoot>
       </table>
@@ -278,7 +281,11 @@ export async function imprimirPrecuenta(id, nombreLocal = '') {
     <table>${filas}</table><hr>
     <table>${Number(o.gravada) > 0 ? `<tr><td>Op. gravada</td><td class="d">${Number(o.gravada).toFixed(2)}</td></tr>` : ''}
     ${Number(o.exonerada) > 0 ? `<tr><td>Op. exonerada</td><td class="d">${Number(o.exonerada).toFixed(2)}</td></tr>` : ''}
-    <tr><td>IGV 18%</td><td class="d">${Number(o.igv).toFixed(2)}</td></tr><tr class="t"><td>TOTAL S/</td><td class="d">${Number(o.total).toFixed(2)}</td></tr></table>
+    ${Number(o.isc) > 0 ? `<tr><td>ISC</td><td class="d">${Number(o.isc).toFixed(2)}</td></tr>` : ''}
+    <tr><td>IGV</td><td class="d">${Number(o.igv).toFixed(2)}</td></tr>
+    ${Number(o.recargo) > 0 ? `<tr><td>Recargo al consumo</td><td class="d">${Number(o.recargo).toFixed(2)}</td></tr>` : ''}
+    ${Number(o.icbper) > 0 ? `<tr><td>ICBPER</td><td class="d">${Number(o.icbper).toFixed(2)}</td></tr>` : ''}
+    ${Number(o.monto_delivery) > 0 ? `<tr><td>Delivery (incluido)</td><td class="d">${Number(o.monto_delivery).toFixed(2)}</td></tr>` : ''}<tr class="t"><td>TOTAL S/</td><td class="d">${Number(o.total).toFixed(2)}</td></tr></table>
     <hr><p class="c">Documento no válido como comprobante de pago</p>
     <script>window.onload=()=>{window.print();setTimeout(()=>window.close(),300)}<\/script></body></html>`)
   v.document.close()
