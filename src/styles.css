@@ -1339,3 +1339,138 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .ip-card { width: auto; }
   .ip-drawer { max-width: 100%; }
 }
+
+/* ============ Configuraciones (estructura de IDPOS con el estilo del sistema) ============ */
+.cfg .config-layout { grid-template-columns: 260px minmax(0, 1fr); }
+.cfg-nav { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; gap: 2px; }
+.cfg-nav-titulo { margin: 4px 8px 10px; font-size: 15px; color: var(--ink); font-weight: 600; }
+.cfg-empresa { display: flex; align-items: center; gap: 10px; padding: 4px 8px 12px; }
+.cfg-empresa > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.cfg-empresa strong { font-size: 14px; color: var(--ink); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-empresa small { font-size: 12px; color: var(--muted); }
+.cfg-logo { width: 36px; height: 36px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; overflow: hidden; flex: none; }
+.cfg-logo img { width: 100%; height: 100%; object-fit: cover; }
+.cfg-nav-grupo { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
+.cfg-nav-grupo > p { margin: 2px 10px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.cfg-nav .config-nav-item { align-items: center; padding: 8px 10px; }
+.cfg-nav .config-nav-item strong { font-weight: 500; font-size: 14px; }
+.cfg-nav .config-nav-item.activo strong { font-weight: 600; }
+.cfg-externo { margin-left: auto; color: var(--muted); }
+.cfg-local { display: flex; align-items: center; gap: 8px; justify-content: flex-end; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+.cfg-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.cfg-cabecera .config-detalle { margin-bottom: 14px; }
+.cfg-acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cfg-insignia { margin-left: 10px; vertical-align: middle; font-size: 12px; }
+.cfg-tabs { margin-bottom: 16px; }
+.cfg-tabs button { min-width: 120px; }
+.cfg-vacio { color: var(--muted); font-size: 14px; padding: 14px 0; }
+.cfg-filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; justify-content: space-between; margin-bottom: 14px; }
+.cfg-filtros > label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; min-width: 160px; }
+.cfg-filtros .search-box { flex: 1; min-width: 220px; max-width: 520px; display: flex; align-items: center; gap: 6px; margin: 0; }
+.cfg-buscar { max-width: 560px; display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+.cfg-contador { font-size: 13px; color: var(--muted); }
+.cfg-check { flex-direction: row !important; align-items: center; gap: 6px !important; min-width: 0 !important; }
+.cfg-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.cfg-tarjetas.dos { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.cfg-tarjeta { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--card); }
+.cfg-tarjeta > header { padding: 12px 16px; background: var(--surface-2); color: var(--ink); font-weight: 700; font-size: 14px; }
+.cfg-tarjeta-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.cfg-tarjeta-cab > span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.cfg-tarjeta-cab small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.cfg-iconos { display: inline-flex; gap: 2px; }
+.cfg-tabla-mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cfg-tabla-mini th { text-align: left; color: var(--muted); font-weight: 500; padding: 10px 16px 6px; }
+.cfg-tabla-mini td { padding: 7px 16px; border-top: 1px solid var(--border); color: var(--text); }
+.cfg-tabla-mini td:last-child, .cfg-tabla-mini th:last-child { width: 32px; padding-left: 0; }
+.cfg-dl { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 6px 12px; margin: 0; padding: 14px 16px; font-size: 14px; }
+.cfg-dl dt { color: var(--muted); }
+.cfg-dl dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.cfg-ayuda { margin: 0; padding: 10px 16px 0 34px; font-size: 13px; color: var(--text); display: grid; gap: 4px; }
+.cfg-ayuda a { color: var(--accent); }
+.cfg-form-ancho { max-width: 720px; }
+.cfg-tabla-envoltura { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.cfg-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cfg-tabla th { text-align: left; padding: 12px 14px; background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.cfg-tabla td { padding: 12px 14px; border-top: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+.cfg-tabla tr.cfg-grupo td { background: var(--surface-2); font-weight: 700; color: var(--ink); padding: 9px 14px; }
+.cfg-tabla tr.cfg-grupo small { font-weight: 400; color: var(--muted); margin-left: 4px; }
+.cfg-tabla tr.cfg-alerta td { background: var(--yellow-bg); color: var(--text); font-size: 13px; }
+.cfg-tabla tr.cfg-alerta svg { color: var(--yellow); vertical-align: -3px; }
+.cfg-tabla tr.cfg-alerta .enlace-boton { float: right; color: var(--ink); font-weight: 600; }
+.cfg-tenue { color: var(--muted) !important; font-size: 13px; }
+.cfg-acciones-fila { text-align: right; white-space: nowrap; }
+.cfg-checkbox { width: 18px; height: 18px; accent-color: var(--accent-solid); cursor: pointer; }
+.cfg-badge-gris { background: var(--surface-3); color: var(--muted); }
+button.badge { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.cfg-puntos { margin: 0; padding-left: 16px; }
+.cfg-boton-borde { border: 1px solid var(--border); padding: 7px; }
+.cfg-input-corto { max-width: 110px; }
+.cfg-switch { position: relative; display: inline-flex; flex: none; cursor: pointer; }
+.cfg-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cfg-switch i { width: 40px; height: 22px; border-radius: 999px; background: var(--border-strong); position: relative; transition: background .15s; }
+.cfg-switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: transform .15s; }
+.cfg-switch input:checked + i { background: var(--accent-solid); }
+.cfg-switch input:checked + i::after { transform: translateX(18px); }
+.cfg-switch input:focus-visible + i { box-shadow: 0 0 0 3px var(--focus-ring); }
+.cfg-switch.deshabilitado { opacity: .5; cursor: not-allowed; }
+.cfg-ajuste { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.cfg-ajuste > div { max-width: 640px; }
+.cfg-ajuste strong { color: var(--ink); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.cfg-ajuste p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.cfg-ajuste a { color: var(--accent); }
+.cfg-input-sufijo { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); overflow: hidden; width: 240px; }
+.cfg-input-sufijo input { border: 0; box-shadow: none; }
+.cfg-input-sufijo span { padding: 0 12px; color: var(--muted); font-size: 13px; }
+.cfg-input-boton { display: flex; gap: 6px; }
+.cfg-input-boton .input { width: 180px; }
+.cfg-grupo-unidades { margin-bottom: 18px; }
+.cfg-grupo-unidades h4 { margin: 0 0 8px; color: var(--ink); font-size: 14px; }
+.cfg-filas { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.cfg-filas li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--border); background: var(--card); }
+.cfg-filas li:first-child { border-top: 0; }
+.cfg-fila-nombre { flex: 1; color: var(--text); font-size: 14px; }
+.cfg-simbolo { min-width: 48px; text-align: center; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 12px; }
+.cfg-codigo { width: 36px; color: var(--muted); font-size: 11px; text-align: right; }
+.cfg-sucursales { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.cfg-sucursal { display: flex; flex-direction: column; text-align: left; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); cursor: pointer; font: inherit; color: inherit; overflow: hidden; }
+.cfg-sucursal:hover { border-color: var(--accent-solid); }
+.cfg-sucursal.inactiva { opacity: .65; }
+.cfg-sucursal-cab { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 14px 16px; background: var(--surface-2); }
+.cfg-sucursal-cab strong { color: var(--ink); font-size: 16px; }
+.cfg-sucursal-cab small { grid-column: 1 / -1; color: var(--text); font-size: 14px; line-height: 1.4; }
+.cfg-sucursal-pie { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink); }
+.cfg-sucursal-pie small { color: var(--muted); font-size: 13px; }
+.cfg-drawer { width: min(440px, 100vw); }
+.cfg-drawer-iconos { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.cfg-drawer-iconos > span { display: inline-flex; gap: 6px; }
+.cfg-drawer-cab { display: flex; justify-content: space-between; align-items: center; }
+.cfg-drawer-titulo { margin: 10px 0 2px; font-size: 20px; color: var(--ink); }
+.cfg-drawer-sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+.cfg-bloque { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; padding: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.cfg-bloque > h4 { margin: 0; padding: 10px 14px; background: var(--surface-2); color: var(--ink); font-size: 14px; border-radius: var(--radius) var(--radius) 0 0; }
+.cfg-bloque > :not(h4) { margin-left: 14px; margin-right: 14px; }
+.cfg-bloque .cfg-dl { padding: 4px 0; grid-template-columns: 90px minmax(0, 1fr); }
+.cfg-lista-simple { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: var(--text); font-size: 14px; }
+.cfg-enlace { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
+.cfg-dia { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; padding: 4px 0; }
+.cfg-dia > span { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.cfg-dia small { color: var(--muted); }
+.cfg-dia .chip button { border: 0; background: none; margin-left: 4px; cursor: pointer; color: inherit; display: inline-flex; padding: 0; }
+.cfg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cfg-chips .chip { display: inline-flex; align-items: center; gap: 4px; }
+.cfg-opcional { float: right; font-weight: 500; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 0 8px; font-size: 11px; }
+.cfg-ayuda-texto { color: var(--muted); font-size: 12px; }
+.cfg-pie-modal { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cfg-pie-modal .btn { flex: 1; max-width: 260px; }
+.cfg-historial { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cfg-historial li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text); }
+.cfg-historial small { color: var(--muted); font-size: 12px; }
+@media (max-width: 860px) {
+  .cfg .config-layout { grid-template-columns: 1fr; }
+  .cfg-nav { position: static; max-height: none; flex-direction: column; }
+  .cfg-nav-grupo { flex-direction: row; flex-wrap: wrap; }
+  .cfg-nav-grupo > p { width: 100%; }
+  .cfg-nav .config-nav-item { width: auto; }
+}
+.cfg-tabla-impuestos td:nth-child(2) { min-width: 260px; }
+.cfg-tabla-impuestos td:first-child { white-space: nowrap; }

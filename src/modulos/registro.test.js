@@ -41,10 +41,11 @@ describe('registro de modulos', () => {
     expect(paquetesActivos(null)).not.toContain('tenencia')
   })
 
-  it('con el paquete tenencia el admin ve Locales y Roles; el miembro no', () => {
+  it('con el paquete tenencia el admin ve Roles; las sucursales viven dentro de General; el miembro no', () => {
     const conTenencia = { rol: 'admin', paquetes: [...PAQUETES_POR_DEFECTO, 'tenencia'] }
-    expect(nombresDelMenu(conTenencia)).toEqual(expect.arrayContaining(['Locales', 'Roles y permisos']))
-    expect(nombresDelMenu({ ...conTenencia, rol: 'miembro' })).not.toContain('Locales')
+    expect(nombresDelMenu(conTenencia)).toEqual(expect.arrayContaining(['General', 'Roles y permisos']))
+    expect(nombresDelMenu(conTenencia)).not.toContain('Locales')
+    expect(nombresDelMenu({ ...conTenencia, rol: 'miembro' })).not.toContain('Roles y permisos')
   })
 
   it('sin el paquete de prestamos solo quedan los modulos del nucleo', () => {
