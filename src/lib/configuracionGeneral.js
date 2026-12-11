@@ -1,11 +1,11 @@
-// Submodulos internos de Configuraciones > General. Para sumar uno: agregarlo aqui y
+// Submodulos internos de Configuraciones > General. El tema claro/oscuro NO va aqui: se cambia con el
+// boton sol/luna del menu. Para sumar uno: agregarlo aqui y
 // renderizarlo en src/pages/ConfiguracionGeneral.jsx (mismo `id`).
 export const SECCIONES_GENERAL = [
-  { id: 'apariencia', nombre: 'Apariencia', detalle: 'Tema claro, oscuro o el del sistema' },
   { id: 'organizacion', nombre: 'Organización', detalle: 'Datos de la empresa y módulos activos' },
 ]
 
-export const SECCION_POR_DEFECTO = 'apariencia'
+export const SECCION_POR_DEFECTO = 'organizacion'
 
 /** Id de seccion valido: si viene vacio o desconocido (ej. un enlace viejo) vuelve a la primera. */
 export function seccionValida(id) {

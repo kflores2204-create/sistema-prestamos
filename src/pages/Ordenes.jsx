@@ -1,9 +1,6 @@
 // Órdenes: réplica de la vista operativa de IDPOS (pos.idbi.pe › Ventas › Órdenes).
 // Íconos de tipo de orden al centro, pestañas por spot, buscador + vendedor, tarjetas y botón flotante "+".
 // El detalle se abre como panel lateral derecho con Pedido / Datos / Pagos y "Finalizar".
-import '@fontsource/poppins/400.css'
-import '@fontsource/poppins/500.css'
-import '@fontsource/poppins/600.css'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
