@@ -21,7 +21,7 @@
 // (RLS) y en el servidor, nunca en el menu.
 import {
   LayoutDashboard, Landmark, CalendarDays, Wallet, ClipboardCheck,
-  Users, UserCog, HandCoins, Receipt, Settings, Network, Store, ShieldCheck, Building2, SlidersHorizontal, CalendarCheck, CalendarCog, ShoppingCart, Package, History,
+  Users, UserCog, HandCoins, Receipt, Settings, Network, Store, ShieldCheck, Building2, SlidersHorizontal, LayoutGrid, CalendarCheck, CalendarCog, ShoppingCart, Package, History,
 } from 'lucide-react'
 
 export const AREAS = [
@@ -73,7 +73,8 @@ export const MODULOS = [
     submodulos: [
       { id: 'ordenes', nombre: 'Órdenes', icono: ShoppingCart, ruta: '/ventas/ordenes', vista: 'Ordenes', internas: [{ ruta: '/ventas/ordenes/nueva', vista: 'CrearOrden' }] },
       { id: 'historial-ventas', nombre: 'Historial de ventas', icono: History, ruta: '/ventas/historial', vista: 'OrdenesVenta' },
-      { id: 'catalogo', nombre: 'Catálogo', icono: Package, ruta: '/ventas/catalogo', vista: 'Catalogo' },
+      { id: 'productos', nombre: 'Productos', icono: Package, ruta: '/ventas/productos', vista: 'Productos', internas: [{ ruta: '/ventas/catalogo', vista: 'Productos' }] },
+      { id: 'categorias', nombre: 'Categorías', icono: LayoutGrid, ruta: '/ventas/categorias', vista: 'Categorias' },
       { id: 'cajas', nombre: 'Cajas', icono: Wallet, ruta: '/ventas/cajas', vista: 'Cajas' },
     ],
   },

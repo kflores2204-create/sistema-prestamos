@@ -47,7 +47,7 @@ export default function SelectorProductos({ empresaId, lineas, setLineas }) {
             </button>
           )
         })}
-        {!productos.length && <p className="pagina-sub">No hay productos activos. Créalos en Ventas › Catálogo.</p>}
+        {!productos.length && <p className="pagina-sub">No hay productos activos. Créalos en Ventas › Productos.</p>}
         {productos.length > 0 && !visibles.length && <p className="pagina-sub">Nada coincide con la búsqueda.</p>}
       </div>
       {lineas.length > 0 && (
