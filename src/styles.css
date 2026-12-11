@@ -1028,7 +1028,7 @@ html { scrollbar-color: var(--border-strong) transparent; }
    La distribución replica IDPOS; colores y letra son los del sistema (claro y oscuro).
    ===================================================================== */
 .idpos {
-  --ip: var(--accent-solid); --ip-hover: var(--accent-hover); --ip-acento: var(--accent); --ip-sobre: var(--on-accent);
+  --ip: var(--accent-solid); --ip-hover: color-mix(in srgb, var(--accent-solid) 85%, #000); --ip-acento: var(--accent); --ip-sobre: var(--on-accent);
   --ip-soft: var(--accent-soft); --ip-soft-2: color-mix(in srgb, var(--accent-solid) 22%, var(--card));
   --ip-texto: var(--text); --ip-tenue: var(--muted); --ip-borde: var(--border); --ip-fondo: var(--bg); --ip-gris: var(--surface-2);
   --ip-card: var(--card); --ip-input: var(--input-bg); --ip-place: var(--placeholder); --ip-inactivo: color-mix(in srgb, var(--accent-solid) 35%, var(--card));
