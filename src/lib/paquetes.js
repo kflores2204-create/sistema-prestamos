@@ -8,21 +8,22 @@ export const PAQUETES = [
   { id: 'prestamos', nombre: 'Préstamos y cobranza', detalle: 'Cuentas, cronograma, cobros del día y cuadre de caja' },
   { id: 'tenencia', nombre: 'Organización y equipo', detalle: 'Locales, roles y permisos, miembros' },
   { id: 'segmentacion', nombre: 'Segmentación de clientes', detalle: 'Canales y subcanales (base de promociones y cupones)' },
+  { id: 'pos', nombre: 'Punto de venta', detalle: 'Órdenes de venta, catálogo de productos y cajas (apertura, cierre y movimientos)' },
   { id: 'reservas', nombre: 'Reservas y agenda', detalle: 'Citas por servicio y profesional, agenda del día y página pública para reservar' },
 ]
 
 // Se mostraran, deshabilitados, hasta que existan sus pantallas.
 export const PAQUETES_PROXIMOS = [
-  'Punto de venta (POS)', 'Inventario', 'Compras', 'Recetas', 'Comprobantes electrónicos', 'Impresión', 'Reportes',
+  'Inventario', 'Compras', 'Recetas', 'Comprobantes electrónicos', 'Impresión', 'Reportes',
 ]
 
 export const PLANTILLAS = [
   { id: 'prestamos', nombre: 'Financiera / Préstamos', paquetes: ['nucleo', 'prestamos', 'tenencia', 'segmentacion'] },
-  { id: 'restaurante', nombre: 'Restaurante', paquetes: ['nucleo', 'tenencia', 'segmentacion'] },
-  { id: 'restobar', nombre: 'Restobar', paquetes: ['nucleo', 'tenencia', 'segmentacion'] },
-  { id: 'discoteca', nombre: 'Discoteca', paquetes: ['nucleo', 'tenencia', 'segmentacion'] },
-  { id: 'estetica', nombre: 'Estética / Spa / Barbería', paquetes: ['nucleo', 'tenencia', 'segmentacion', 'reservas'] },
-  { id: 'hotel', nombre: 'Hotel', paquetes: ['nucleo', 'tenencia', 'segmentacion'] },
+  { id: 'restaurante', nombre: 'Restaurante', paquetes: ['nucleo', 'tenencia', 'segmentacion', 'pos'] },
+  { id: 'restobar', nombre: 'Restobar', paquetes: ['nucleo', 'tenencia', 'segmentacion', 'pos'] },
+  { id: 'discoteca', nombre: 'Discoteca', paquetes: ['nucleo', 'tenencia', 'segmentacion', 'pos'] },
+  { id: 'estetica', nombre: 'Estética / Spa / Barbería', paquetes: ['nucleo', 'tenencia', 'segmentacion', 'pos', 'reservas'] },
+  { id: 'hotel', nombre: 'Hotel', paquetes: ['nucleo', 'tenencia', 'segmentacion', 'pos'] },
   { id: 'personalizado', nombre: 'Personalizado', paquetes: ['nucleo'] },
 ]
 
