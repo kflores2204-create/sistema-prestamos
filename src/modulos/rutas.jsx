@@ -13,6 +13,7 @@ import CuadreCaja from '../pages/CuadreCaja'
 import Clientes from '../pages/Clientes'
 import Equipo from '../pages/Equipo'
 import Locales from '../pages/Locales'
+import LocalEstructura from '../pages/LocalEstructura'
 import Roles from '../pages/Roles'
 import Canales from '../pages/Canales'
 import Negocios from '../pages/Negocios'
@@ -21,7 +22,7 @@ import { todasLasRutas, puedeVer } from './registro'
 
 const VISTAS = {
   Dashboard, Cuentas, Prestamos, NuevoPrestamo, FlujoCaja,
-  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, Roles, Canales, Negocios, ConfiguracionGeneral,
+  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, LocalEstructura, Roles, Canales, Negocios, ConfiguracionGeneral,
 }
 
 /**
