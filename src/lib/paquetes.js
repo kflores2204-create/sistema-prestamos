@@ -8,6 +8,7 @@ export const PAQUETES = [
   { id: 'prestamos', nombre: 'Préstamos y cobranza', detalle: 'Cuentas, cronograma, cobros del día y cuadre de caja' },
   { id: 'tenencia', nombre: 'Organización y equipo', detalle: 'Locales, roles y permisos, miembros' },
   { id: 'segmentacion', nombre: 'Segmentación de clientes', detalle: 'Canales y subcanales (base de promociones y cupones)' },
+  { id: 'reservas', nombre: 'Reservas y agenda', detalle: 'Citas por servicio y profesional, agenda del día y página pública para reservar' },
 ]
 
 // Se mostraran, deshabilitados, hasta que existan sus pantallas.
@@ -20,6 +21,7 @@ export const PLANTILLAS = [
   { id: 'restaurante', nombre: 'Restaurante', paquetes: ['nucleo', 'tenencia', 'segmentacion'] },
   { id: 'restobar', nombre: 'Restobar', paquetes: ['nucleo', 'tenencia', 'segmentacion'] },
   { id: 'discoteca', nombre: 'Discoteca', paquetes: ['nucleo', 'tenencia', 'segmentacion'] },
+  { id: 'estetica', nombre: 'Estética / Spa / Barbería', paquetes: ['nucleo', 'tenencia', 'segmentacion', 'reservas'] },
   { id: 'hotel', nombre: 'Hotel', paquetes: ['nucleo', 'tenencia', 'segmentacion'] },
   { id: 'personalizado', nombre: 'Personalizado', paquetes: ['nucleo'] },
 ]

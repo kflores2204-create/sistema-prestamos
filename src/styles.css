@@ -827,3 +827,77 @@ html { scrollbar-color: var(--border-strong) transparent; }
 }
 
 .app-cargando { min-height: 100vh; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; }
+
+/* ============ Reservas: agenda del dia ============ */
+.agenda-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 16px; }
+.agenda-fecha { font-size: 17px; color: var(--ink); text-transform: capitalize; margin-left: 4px; }
+.agenda-fecha-input { width: auto; margin-left: auto; }
+.agenda-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; }
+.agenda-punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.agenda-vacia { text-align: center; padding: 40px 20px; border: 1px dashed var(--border-strong); border-radius: var(--radius); color: var(--muted); }
+.agenda-vacia p { margin: 6px 0; color: var(--text); }
+.agenda-grilla { display: grid; grid-template-columns: 56px repeat(var(--cols), minmax(150px, 1fr)); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+.agenda-cab { position: sticky; top: 0; z-index: 2; padding: 12px; font-weight: 600; color: var(--ink); background: var(--surface-2); border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); white-space: nowrap; }
+.agenda-eje-cab { border-left: 0; }
+.agenda-eje { position: relative; }
+.agenda-eje span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.agenda-eje span:first-child { transform: none; }
+.agenda-col { position: relative; border-left: 1px solid var(--border); cursor: copy; }
+.agenda-linea { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); pointer-events: none; }
+.agenda-ahora { position: absolute; left: 0; right: 0; border-top: 2px solid var(--red); z-index: 1; pointer-events: none; }
+.agenda-ahora::before { content: ''; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+.agenda-cita { position: absolute; left: 4px; right: 4px; z-index: 1; display: flex; flex-direction: column; gap: 1px; overflow: hidden; text-align: left; cursor: pointer;
+  padding: 6px 8px; border-radius: 8px; border: 0; border-left: 4px solid var(--color); background: color-mix(in srgb, var(--color) 18%, var(--card)); color: var(--text); font-size: 12px; line-height: 1.3; box-shadow: var(--shadow-sm); }
+.agenda-cita:hover { background: color-mix(in srgb, var(--color) 28%, var(--card)); }
+.agenda-cita strong { font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agenda-cita span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.agenda-cita em { font-style: normal; font-weight: 600; color: var(--yellow); font-size: 11px; }
+.agenda-cita.estado-pendiente { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color) 14%, var(--card)) 0 8px, color-mix(in srgb, var(--color) 22%, var(--card)) 8px 16px); }
+.agenda-cita.estado-cancelada, .agenda-cita.estado-no_asistio { opacity: .45; text-decoration: line-through; }
+.agenda-cita.estado-atendida { opacity: .75; }
+.agenda-ayuda { font-size: 12px; margin-top: 8px; }
+.agenda-lista { display: none; list-style: none; padding: 0; margin: 0; }
+.agenda-lista li + li { margin-top: 8px; }
+.agenda-lista button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px; background: var(--card); color: var(--text);
+  border: 1px solid var(--border); border-left: 4px solid var(--color); border-radius: var(--radius); cursor: pointer; font: inherit; min-height: 56px; }
+.agenda-lista button.estado-cancelada, .agenda-lista button.estado-no_asistio { opacity: .55; }
+.agenda-lista-hora { display: flex; flex-direction: column; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 48px; }
+.agenda-lista-hora small { font-weight: 400; color: var(--muted); }
+.agenda-lista-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.agenda-lista-txt span { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agenda-lista-vacia { text-align: center; color: var(--muted); padding: 24px; border: 1px dashed var(--border); border-radius: var(--radius); }
+@media (max-width: 720px) {
+  .agenda-grilla, .agenda-ayuda { display: none; }
+  .agenda-lista { display: block; }
+  .agenda-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .agenda-fecha-input { margin-left: 0; }
+}
+.cita-detalle dl { margin: 12px 0 0; }
+.cita-detalle dl > div { display: grid; grid-template-columns: 120px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); }
+.cita-detalle dt { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.cita-detalle dd { margin: 0; color: var(--ink); }
+.cita-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.btn-wa { background: #128c4a; text-decoration: none; }
+.btn-wa:hover { background: #0e733c; }
+.cita-peligro { color: var(--red); }
+.cita-btn-peligro { background: var(--red); }
+.cita-btn-peligro:hover { background: #b91c1c; }
+
+/* ============ Reservas: configuracion ============ */
+.reservas-switch { display: flex !important; flex-direction: row !important; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.reservas-switch input { width: 20px; height: 20px; margin-top: 2px; }
+.reservas-switch small { color: var(--muted); }
+.reservas-check { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-weight: 400 !important; }
+.reservas-check input { width: 18px; height: 18px; }
+.reservas-fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.reservas-fieldset legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
+.color-muestra { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 2px var(--card); }
+.color-muestra.sel { border-color: var(--ink); }
+.horario-lista { list-style: none; margin: 0; padding: 0; }
+.horario-lista li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+.horario-dia { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.horario-dia input { width: 18px; height: 18px; }
+.horario-rangos { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.horario-rango { display: flex; align-items: center; gap: 8px; }
+.horario-rango .input { width: 120px; }
+@media (max-width: 560px) { .horario-lista li { grid-template-columns: 1fr; } }
