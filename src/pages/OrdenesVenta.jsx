@@ -1,16 +1,17 @@
 // Ordenes de venta (OV) del local: lista con filtros, detalle (items y pagos), nueva venta, cobro y anulacion.
 // Todo pasa por funciones de la base (crear_orden, registrar_pago, cobrar_efectivo, anular_orden).
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Minus, Trash2, Download, Search } from 'lucide-react'
+import { Plus, Trash2, Download, Printer } from 'lucide-react'
+import SelectorProductos from '../components/SelectorProductos'
 import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal'
 import { useLocalesReservas, SelectorLocal } from './Agenda'
 import {
   MEDIOS_PAGO, nombreMedio, ESTADOS_ORDEN, numeroOV, totalPagado, saldoOrden, calcularVuelto, totalCarrito,
-  desgloseIgv, aCsv, descargarArchivo, nuevaClave, redondear,
+  aCsv, descargarArchivo, redondear,
 } from '../lib/ventas'
 import { formatearSoles, fechaISOEnZona, horaEnZona, instanteLima, sumarDias, mensajeErrorReservas } from '../lib/reservas'
-import { TIPOS_ORDEN, nombreTipoOrden } from '../lib/estructuraLocal'
+import { nombreTipoOrden } from '../lib/estructuraLocal'
 
 export default function OrdenesVenta() {
   const { empresaActual, locales, localId, setLocalId, local } = useLocalesReservas()
@@ -19,10 +20,8 @@ export default function OrdenesVenta() {
   const [hasta, setHasta] = useState(hoy)
   const [estado, setEstado] = useState('')
   const [ordenes, setOrdenes] = useState(null)
-  const [cajas, setCajas] = useState([])
   const [error, setError] = useState('')
   const [abierta, setAbierta] = useState(null)
-  const [nueva, setNueva] = useState(false)
 
   const cargar = useCallback(async () => {
     if (!localId) return
@@ -30,11 +29,10 @@ export default function OrdenesVenta() {
       .gte('creado_en', instanteLima(desde, '00:00')).lt('creado_en', instanteLima(sumarDias(hasta, 1), '00:00'))
       .order('numero', { ascending: false }).limit(500)
     if (estado) q = q.eq('estado', estado)
-    const [o, c] = await Promise.all([q, supabase.from('cajas').select('id, nombre').eq('local_id', localId).eq('activo', true).order('nombre')])
+    const o = await q
     if (o.error) { setError(mensajeErrorReservas(o.error, 'cargar las órdenes')); setOrdenes([]); return }
     setError('')
     setOrdenes(o.data)
-    setCajas(c.data || [])
   }, [localId, desde, hasta, estado])
   useEffect(() => { setOrdenes(null); cargar() }, [cargar])
 
@@ -59,7 +57,7 @@ export default function OrdenesVenta() {
     ]))
   }
 
-  if (locales && !locales.length) return <div><h2>Órdenes de venta</h2><p className="pagina-sub">Primero crea un local.</p></div>
+  if (locales && !locales.length) return <div><h2>Historial de ventas</h2><p className="pagina-sub">Primero crea un local.</p></div>
 
   return (
     <div>
@@ -67,10 +65,9 @@ export default function OrdenesVenta() {
         <h2>Órdenes de venta</h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <SelectorLocal locales={locales} localId={localId} setLocalId={setLocalId} />
-          <button className="btn" onClick={() => setNueva(true)} disabled={!localId}><Plus size={16} strokeWidth={2.4} /> Nueva venta</button>
         </div>
       </div>
-      <p className="pagina-sub">Las OV son ventas registradas sin comprobante electrónico. Cuando se active la facturación, desde aquí se emitirá la boleta o factura.</p>
+      <p className="pagina-sub">Todas las órdenes de venta (OV) del local: abiertas, pagadas y anuladas. Las OV son ventas sin comprobante electrónico; cuando se active la facturación, desde aquí se emitirá la boleta o factura.</p>
       {local?.modo === 'demo' && <p className="config-nota" style={{ marginTop: 0 }}>Local en modo demo: las ventas son de prueba.</p>}
       {error && <div className="aviso-error" role="alert">{error}</div>}
 
@@ -110,16 +107,13 @@ export default function OrdenesVenta() {
         </tbody>
       </table>
 
-      {abierta && <DetalleOrden id={abierta} onClose={() => setAbierta(null)} onCambio={cargar} />}
-      {nueva && (
-        <NuevaVenta empresaId={empresaActual.id} localId={localId} cajas={cajas} onClose={() => setNueva(false)}
-          onCreada={(id) => { setNueva(false); cargar(); setAbierta(id) }} />
-      )}
+      {abierta && <DetalleOrden id={abierta} empresaId={empresaActual?.id} nombreLocal={local?.nombre} onClose={() => setAbierta(null)} onCambio={cargar} />}
     </div>
   )
 }
 
-export function DetalleOrden({ id, onClose, onCambio }) {
+export function DetalleOrden({ id, empresaId, nombreLocal, onClose, onCambio }) {
+  const [nuevas, setNuevas] = useState([])
   const [o, setO] = useState(null)
   const [modo, setModo] = useState('ver')
   const [cobro, setCobro] = useState({ medio: 'efectivo', monto: '', recibido: '', referencia: '' })
@@ -129,7 +123,7 @@ export function DetalleOrden({ id, onClose, onCambio }) {
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('ordenes_venta')
-      .select('*, orden_items(*), pagos_orden(*), cajas(nombre)').eq('id', id).single()
+      .select('*, orden_items(*), pagos_orden(*), cajas(nombre), zonas_trabajo(nombre)').eq('id', id).single()
     if (error) setAviso(mensajeErrorReservas(error, 'abrir la orden'))
     else { setO(data); setCobro((c) => ({ ...c, monto: String(saldoOrden(data, data.pagos_orden)) })) }
   }, [id])
@@ -162,16 +156,23 @@ export function DetalleOrden({ id, onClose, onCambio }) {
   }
 
   return (
-    <Modal title={numeroOV(o.numero)} subtitle={`${fechaISOEnZona(new Date(o.creado_en)).split('-').reverse().join('/')} ${horaEnZona(o.creado_en)} · ${nombreTipoOrden(o.tipo_orden)}${o.cajas ? ` · ${o.cajas.nombre}` : ''}`} onClose={onClose} width={520}>
-      <span className={`badge ${ESTADOS_ORDEN[o.estado].clase}`}>{ESTADOS_ORDEN[o.estado].nombre}</span>
-      {o.cliente_nombre && <p style={{ margin: '8px 0 0' }}>Cliente: <strong>{o.cliente_nombre}</strong>{o.cliente_documento ? ` · ${o.cliente_documento}` : ''}</p>}
+    <Modal title={[o.mesa, o.cliente_nombre].filter(Boolean).join(' - ') || numeroOV(o.numero)} subtitle={`${numeroOV(o.numero)} · ${nombreTipoOrden(o.tipo_orden)}${o.zonas_trabajo ? ` · ${o.zonas_trabajo.nombre}` : ''} · ${fechaISOEnZona(new Date(o.creado_en)).split('-').reverse().join('/')} ${horaEnZona(o.creado_en)}`} onClose={onClose} width={560}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span className={`badge ${ESTADOS_ORDEN[o.estado].clase}`}>{ESTADOS_ORDEN[o.estado].nombre}</span>
+        <span className="pagina-sub" style={{ margin: 0 }}>{o.pax} {o.pax === 1 ? 'comensal' : 'comensales'}{o.vendedor_nombre ? ` · ${o.vendedor_nombre}` : ''}{o.cajas ? ` · ${o.cajas.nombre}` : ''}</span>
+        <button className="chip" style={{ marginLeft: 'auto' }} onClick={() => imprimirPrecuenta(o.id, nombreLocal)}><Printer size={14} /> Precuenta</button>
+      </div>
+      {o.cliente_documento && <p style={{ margin: '8px 0 0' }}>Documento: {o.cliente_documento}</p>}
+      {o.nota && <p className="config-nota" style={{ margin: '8px 0 0' }}>{o.nota}</p>}
 
       <table className="tabla-detalle">
         <thead><tr><th>Producto</th><th style={{ textAlign: 'right' }}>Cant.</th><th style={{ textAlign: 'right' }}>P. unit.</th><th style={{ textAlign: 'right' }}>Total</th></tr></thead>
         <tbody>
+          {!o.orden_items.length && <tr><td colSpan={4} style={{ color: 'var(--muted)' }}>Sin productos todavía.</td></tr>}
           {o.orden_items.map((i) => (
             <tr key={i.id}><td>{i.descripcion}<small style={{ display: 'block', color: 'var(--muted)' }}>{i.sku}{!i.afecto_igv ? ' · exonerado' : ''}</small></td>
-              <td style={{ textAlign: 'right' }}>{Number(i.cantidad)}</td><td style={{ textAlign: 'right' }}>{formatearSoles(i.precio_unitario)}</td><td style={{ textAlign: 'right' }}>{formatearSoles(i.total)}</td></tr>
+              <td style={{ textAlign: 'right' }}>{Number(i.cantidad)}</td><td style={{ textAlign: 'right' }}>{formatearSoles(i.precio_unitario)}</td><td style={{ textAlign: 'right' }}>{formatearSoles(i.total)}
+                {o.estado === 'abierta' && !o.pagos_orden.length && <button className="icono-boton" aria-label={`Quitar ${i.descripcion}`} title="Quitar" onClick={() => rpc('quitar_item_orden', { p_item: i.id })}><Trash2 size={14} /></button>}</td></tr>
           ))}
         </tbody>
         <tfoot>
@@ -195,8 +196,20 @@ export function DetalleOrden({ id, onClose, onCambio }) {
 
       {modo === 'ver' && o.estado !== 'anulada' && (
         <div className="cita-acciones">
-          {o.estado === 'abierta' && <button className="btn" onClick={() => setModo('cobrar')}>Cobrar {formatearSoles(saldo)}</button>}
+          {o.estado === 'abierta' && empresaId && <button className="chip" onClick={() => { setNuevas([]); setModo('agregar') }}><Plus size={14} /> Agregar productos</button>}
+          {o.estado === 'abierta' && saldo > 0 && <button className="btn" onClick={() => setModo('cobrar')}>Cobrar {formatearSoles(saldo)}</button>}
           <button className="chip cita-peligro" onClick={() => setModo('anular')}>Anular</button>
+        </div>
+      )}
+
+      {modo === 'agregar' && (
+        <div style={{ marginTop: 12 }}>
+          <SelectorProductos empresaId={empresaId} lineas={nuevas} setLineas={setNuevas} />
+          <div className="pos-total"><span>A agregar</span><strong>{formatearSoles(totalCarrito(nuevas))}</strong></div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="chip" onClick={() => setModo('ver')}>Volver</button>
+            <button className="btn" disabled={ocupado || !nuevas.length} onClick={() => rpc('agregar_items_orden', { p_orden: o.id, p_items: nuevas.map((l) => ({ producto_id: l.id, cantidad: l.cantidad })) })}>{ocupado ? 'Agregando…' : 'Agregar a la orden'}</button>
+          </div>
         </div>
       )}
 
@@ -236,91 +249,28 @@ export function DetalleOrden({ id, onClose, onCambio }) {
   )
 }
 
-function NuevaVenta({ empresaId, localId, cajas, onClose, onCreada }) {
-  const [productos, setProductos] = useState([])
-  const [buscar, setBuscar] = useState('')
-  const [lineas, setLineas] = useState([])
-  const [f, setF] = useState({ caja: cajas[0]?.id || '', tipo: 'backoffice', cliente: '', documento: '' })
-  const [clave] = useState(nuevaClave)
-  const [aviso, setAviso] = useState('')
-  const [guardando, setGuardando] = useState(false)
-
-  useEffect(() => {
-    supabase.from('productos').select('id, sku, nombre, precio, afecto_igv').eq('empresa_id', empresaId).eq('activo', true).order('nombre')
-      .then(({ data }) => setProductos(data || []))
-  }, [empresaId])
-
-  const q = buscar.trim().toLowerCase()
-  const sugeridos = q ? productos.filter((p) => p.nombre.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)).slice(0, 8) : productos.slice(0, 8)
-  const total = totalCarrito(lineas)
-  const agregar = (p) => setLineas((ls) => ls.some((l) => l.id === p.id) ? ls.map((l) => l.id === p.id ? { ...l, cantidad: l.cantidad + 1 } : l) : [...ls, { ...p, cantidad: 1 }])
-  const cambiar = (id, d) => setLineas((ls) => ls.map((l) => l.id === id ? { ...l, cantidad: Math.max(1, l.cantidad + d) } : l))
-
-  async function crear() {
-    if (!lineas.length) return setAviso('Agrega al menos un producto.')
-    setAviso(''); setGuardando(true)
-    const { data, error } = await supabase.rpc('crear_orden', {
-      p_local: localId, p_zona: null, p_caja: f.caja || null, p_origen: 'punto_venta', p_tipo_orden: f.tipo,
-      p_items: lineas.map((l) => ({ producto_id: l.id, cantidad: l.cantidad })), p_clave: clave,
-      p_cliente: { nombre: f.cliente.trim(), documento: f.documento.trim() },
-    })
-    setGuardando(false)
-    if (error) setAviso(mensajeErrorReservas(error, 'crear la venta'))
-    else onCreada(data)
-  }
-
-  return (
-    <Modal title="Nueva venta" subtitle="El precio y el IGV los toma el sistema del catálogo." onClose={onClose} width={620}>
-      <div className="search-box" style={{ marginBottom: 8 }}>
-        <Search size={16} aria-hidden="true" />
-        <input className="input" autoFocus placeholder="Buscar producto por nombre o SKU" value={buscar} onChange={(e) => setBuscar(e.target.value)} aria-label="Buscar producto"
-          onKeyDown={(e) => { if (e.key === 'Enter' && sugeridos[0]) { e.preventDefault(); agregar(sugeridos[0]); setBuscar('') } }} />
-      </div>
-      <div className="pos-sugeridos">
-        {sugeridos.map((p) => (
-          <button key={p.id} type="button" className="pos-producto" onClick={() => agregar(p)}>
-            <span>{p.nombre}</span><strong>{formatearSoles(p.precio)}</strong>
-          </button>
-        ))}
-        {!productos.length && <p className="pagina-sub">No hay productos activos. Créalos en Catálogo.</p>}
-      </div>
-
-      <ul className="pos-carrito">
-        {!lineas.length && <li className="pagina-sub">El carrito está vacío.</li>}
-        {lineas.map((l) => (
-          <li key={l.id}>
-            <span className="pos-nombre">{l.nombre}<small>{formatearSoles(l.precio)} c/u</small></span>
-            <span className="pos-cant">
-              <button type="button" className="chip" aria-label="Quitar uno" onClick={() => cambiar(l.id, -1)}><Minus size={14} /></button>
-              <strong>{l.cantidad}</strong>
-              <button type="button" className="chip" aria-label="Agregar uno" onClick={() => cambiar(l.id, 1)}><Plus size={14} /></button>
-            </span>
-            <strong className="pos-sub">{formatearSoles(l.precio * l.cantidad)}</strong>
-            <button type="button" className="chip" aria-label="Eliminar" onClick={() => setLineas(lineas.filter((x) => x.id !== l.id))}><Trash2 size={14} /></button>
-          </li>
-        ))}
-      </ul>
-
-      <div className="cuenta-form">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <label>Tipo de orden
-            <select className="input" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>
-              {TIPOS_ORDEN.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
-            </select>
-          </label>
-          <label>Caja
-            <select className="input" value={f.caja} onChange={(e) => setF({ ...f, caja: e.target.value })}>
-              <option value="">Sin caja</option>
-              {cajas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </select>
-          </label>
-          <label>Cliente (opcional)<input className="input" maxLength={120} value={f.cliente} onChange={(e) => setF({ ...f, cliente: e.target.value })} /></label>
-          <label>DNI / RUC (opcional)<input className="input" inputMode="numeric" maxLength={11} value={f.documento} onChange={(e) => setF({ ...f, documento: e.target.value.replace(/\D/g, '') })} /></label>
-        </div>
-        <div className="pos-total"><span>Total (inc. IGV {formatearSoles(desgloseIgv(total).igv)})</span><strong>{formatearSoles(total)}</strong></div>
-        {aviso && <div className="aviso-error">{aviso}</div>}
-        <button className="btn" onClick={crear} disabled={guardando || !lineas.length}>{guardando ? 'Creando…' : 'Crear orden y cobrar'}</button>
-      </div>
-    </Modal>
-  )
+/** Abre la precuenta en formato ticket (80 mm) y lanza la impresion del navegador. */
+export async function imprimirPrecuenta(id, nombreLocal = '') {
+  const v = window.open('', '_blank', 'width=380,height=640')
+  if (!v) return
+  const { data: o } = await supabase.from('ordenes_venta').select('*, orden_items(*), zonas_trabajo(nombre)').eq('id', id).single()
+  if (!o) { v.close(); return }
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  const filas = o.orden_items.map((i) => `<tr><td>${Number(i.cantidad)} x ${esc(i.descripcion)}</td><td class="d">${Number(i.total).toFixed(2)}</td></tr>`).join('')
+  v.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Precuenta ${numeroOV(o.numero)}</title><style>
+    body{font-family:ui-monospace,Menlo,Consolas,monospace;width:72mm;margin:0 auto;padding:4mm;font-size:12px;color:#000}
+    h1{font-size:15px;text-align:center;margin:0 0 4px}p{margin:2px 0}.c{text-align:center}table{width:100%;border-collapse:collapse;margin:6px 0}
+    td{padding:2px 0;vertical-align:top}.d{text-align:right;white-space:nowrap}hr{border:0;border-top:1px dashed #000;margin:6px 0}.t td{font-size:15px;font-weight:700}
+    @media print{@page{size:80mm auto;margin:0}}</style></head><body>
+    <h1>${esc(nombreLocal)}</h1><p class="c">PRECUENTA · ${numeroOV(o.numero)}</p><hr>
+    <p>${esc(nombreTipoOrden(o.tipo_orden))}${o.zonas_trabajo ? ' · ' + esc(o.zonas_trabajo.nombre) : ''}${o.mesa ? ' · ' + esc(o.mesa) : ''}</p>
+    ${o.cliente_nombre ? `<p>Cliente: ${esc(o.cliente_nombre)}</p>` : ''}<p>PAX: ${o.pax} · ${new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' })}</p>
+    ${o.vendedor_nombre ? `<p>Atendió: ${esc(o.vendedor_nombre)}</p>` : ''}<hr>
+    <table>${filas}</table><hr>
+    <table>${Number(o.gravada) > 0 ? `<tr><td>Op. gravada</td><td class="d">${Number(o.gravada).toFixed(2)}</td></tr>` : ''}
+    ${Number(o.exonerada) > 0 ? `<tr><td>Op. exonerada</td><td class="d">${Number(o.exonerada).toFixed(2)}</td></tr>` : ''}
+    <tr><td>IGV 18%</td><td class="d">${Number(o.igv).toFixed(2)}</td></tr><tr class="t"><td>TOTAL S/</td><td class="d">${Number(o.total).toFixed(2)}</td></tr></table>
+    <hr><p class="c">Documento no válido como comprobante de pago</p>
+    <script>window.onload=()=>{window.print();setTimeout(()=>window.close(),300)}<\/script></body></html>`)
+  v.document.close()
 }
