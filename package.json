@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/poppins": "^5.3.1",
     "@supabase/supabase-js": "^2.45.0",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.23.0",

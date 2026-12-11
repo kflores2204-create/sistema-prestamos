@@ -102,7 +102,7 @@ export function nuevaClave() {
 /** "hace 5 minutos", "hace 2 horas", "hace 3 días" (para las tarjetas de órdenes). */
 export function haceTiempo(iso, ahora = new Date()) {
   const s = Math.max(0, Math.round((ahora - new Date(iso)) / 1000))
-  if (s < 60) return 'hace un momento'
+  if (s < 60) return 'hace unos segundos'
   const m = Math.round(s / 60)
   if (m < 60) return `hace ${m} ${m === 1 ? 'minuto' : 'minutos'}`
   const h = Math.round(m / 60)
