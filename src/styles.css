@@ -1021,6 +1021,7 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .ajustes-grupo h4 { margin: 0 0 6px; color: var(--ink); }
 @media (max-width: 860px) {
   .grid-3 { grid-template-columns: 1fr 1fr; }
+}
 
 /* =====================================================================
    Pantallas de venta con la experiencia de IDPOS (Crear orden, Órdenes, detalle)
