@@ -101,7 +101,10 @@ export default function OrdenesVenta() {
               <td data-label="Tipo">{nombreTipoOrden(o.tipo_orden)}</td>
               <td data-label="Total" style={{ textAlign: 'right' }}>{formatearSoles(o.total)}</td>
               <td data-label="Saldo" style={{ textAlign: 'right' }}>{o.estado === 'abierta' ? formatearSoles(saldoOrden(o, o.pagos_orden)) : '—'}</td>
-              <td data-label="Estado"><span className={`badge ${ESTADOS_ORDEN[o.estado].clase}`}>{ESTADOS_ORDEN[o.estado].nombre}</span></td>
+              <td data-label="Estado"><span className={`badge ${ESTADOS_ORDEN[o.estado].clase}`}>{ESTADOS_ORDEN[o.estado].nombre}</span>
+        {o.flujo === 'finalizada' && <span className="badge pagado">Finalizada</span>}
+        {o.cortesia && <span className="badge en-proceso">Cortesía</span>}
+        {o.emitir_comprobante && <span className="badge pendiente">{o.tipo_comprobante === 'factura' ? 'Factura' : 'Boleta'} por emitir</span>}</td>
             </tr>
           ))}
         </tbody>
@@ -159,6 +162,9 @@ export function DetalleOrden({ id, empresaId, nombreLocal, onClose, onCambio }) 
     <Modal title={[o.mesa, o.cliente_nombre].filter(Boolean).join(' - ') || numeroOV(o.numero)} subtitle={`${numeroOV(o.numero)} · ${nombreTipoOrden(o.tipo_orden)}${o.zonas_trabajo ? ` · ${o.zonas_trabajo.nombre}` : ''} · ${fechaISOEnZona(new Date(o.creado_en)).split('-').reverse().join('/')} ${horaEnZona(o.creado_en)}`} onClose={onClose} width={560}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span className={`badge ${ESTADOS_ORDEN[o.estado].clase}`}>{ESTADOS_ORDEN[o.estado].nombre}</span>
+        {o.flujo === 'finalizada' && <span className="badge pagado">Finalizada</span>}
+        {o.cortesia && <span className="badge en-proceso">Cortesía</span>}
+        {o.emitir_comprobante && <span className="badge pendiente">{o.tipo_comprobante === 'factura' ? 'Factura' : 'Boleta'} por emitir</span>}
         <span className="pagina-sub" style={{ margin: 0 }}>{o.pax} {o.pax === 1 ? 'comensal' : 'comensales'}{o.vendedor_nombre ? ` · ${o.vendedor_nombre}` : ''}{o.cajas ? ` · ${o.cajas.nombre}` : ''}</span>
         <button className="chip" style={{ marginLeft: 'auto' }} onClick={() => imprimirPrecuenta(o.id, nombreLocal)}><Printer size={14} /> Precuenta</button>
       </div>
@@ -170,12 +176,14 @@ export function DetalleOrden({ id, empresaId, nombreLocal, onClose, onCambio }) 
         <tbody>
           {!o.orden_items.length && <tr><td colSpan={4} style={{ color: 'var(--muted)' }}>Sin productos todavía.</td></tr>}
           {o.orden_items.map((i) => (
-            <tr key={i.id}><td>{i.descripcion}<small style={{ display: 'block', color: 'var(--muted)' }}>{i.sku}{!i.afecto_igv ? ' · exonerado' : ''}</small></td>
+            <tr key={i.id}><td>{i.descripcion}<small style={{ display: 'block', color: 'var(--muted)' }}>{i.sku}{!i.afecto_igv ? ' · exonerado' : ''}</small>{i.comentario && <small className="item-comentario">“{i.comentario}”</small>}</td>
               <td style={{ textAlign: 'right' }}>{Number(i.cantidad)}</td><td style={{ textAlign: 'right' }}>{formatearSoles(i.precio_unitario)}</td><td style={{ textAlign: 'right' }}>{formatearSoles(i.total)}
                 {o.estado === 'abierta' && !o.pagos_orden.length && <button className="icono-boton" aria-label={`Quitar ${i.descripcion}`} title="Quitar" onClick={() => rpc('quitar_item_orden', { p_item: i.id })}><Trash2 size={14} /></button>}</td></tr>
           ))}
         </tbody>
         <tfoot>
+          {Number(o.monto_delivery) > 0 && <tr><td colSpan={3}>Delivery</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.monto_delivery)}</td></tr>}
+          {o.cortesia && <tr><td colSpan={3}>Cortesía</td><td style={{ textAlign: 'right' }}>sin costo</td></tr>}
           {Number(o.gravada) > 0 && <tr><td colSpan={3}>Op. gravada</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.gravada)}</td></tr>}
           {Number(o.exonerada) > 0 && <tr><td colSpan={3}>Op. exonerada</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.exonerada)}</td></tr>}
           <tr><td colSpan={3}>IGV (18%)</td><td style={{ textAlign: 'right' }}>{formatearSoles(o.igv)}</td></tr>
@@ -186,7 +194,7 @@ export function DetalleOrden({ id, empresaId, nombreLocal, onClose, onCambio }) 
       <h4 className="detalle-subtitulo">Pagos</h4>
       {!o.pagos_orden.length ? <p className="pagina-sub" style={{ margin: 0 }}>Sin pagos todavía.</p> : (
         <ul className="lista-pagos">
-          {o.pagos_orden.map((p) => <li key={p.id}><span>{nombreMedio(p.medio)}{p.referencia ? ` · ${p.referencia}` : ''}<small> {horaEnZona(p.creado_en)}</small></span><strong>{formatearSoles(p.monto)}</strong></li>)}
+          {o.pagos_orden.map((p) => <li key={p.id}><span>{nombreMedio(p.medio)}{p.metodo ? ` (${p.metodo})` : ''}{p.referencia ? ` · ${p.referencia}` : ''}{p.ultimos4 ? ` · **** ${p.ultimos4}` : ''}{Number(p.propina) > 0 ? ` · propina ${formatearSoles(p.propina)}` : ''}<small> {horaEnZona(p.creado_en)}</small></span><strong>{formatearSoles(p.monto)}</strong></li>)}
           <li className="total"><span>Pagado</span><strong>{formatearSoles(pagado)}</strong></li>
           {saldo > 0 && o.estado !== 'anulada' && <li className="saldo"><span>Saldo</span><strong>{formatearSoles(saldo)}</strong></li>}
         </ul>
@@ -198,6 +206,7 @@ export function DetalleOrden({ id, empresaId, nombreLocal, onClose, onCambio }) 
         <div className="cita-acciones">
           {o.estado === 'abierta' && empresaId && <button className="chip" onClick={() => { setNuevas([]); setModo('agregar') }}><Plus size={14} /> Agregar productos</button>}
           {o.estado === 'abierta' && saldo > 0 && <button className="btn" onClick={() => setModo('cobrar')}>Cobrar {formatearSoles(saldo)}</button>}
+          {o.flujo === 'aceptada' && (saldo <= 0 || o.cortesia) && o.orden_items.length > 0 && <button className="btn" disabled={ocupado} onClick={() => rpc('finalizar_orden', { p_orden: o.id })}>Finalizar</button>}
           <button className="chip cita-peligro" onClick={() => setModo('anular')}>Anular</button>
         </div>
       )}

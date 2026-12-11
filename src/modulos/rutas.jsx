@@ -21,6 +21,7 @@ import ConfiguracionGeneral from '../pages/ConfiguracionGeneral'
 import Agenda from '../pages/Agenda'
 import OrdenesVenta from '../pages/OrdenesVenta'
 import Ordenes from '../pages/Ordenes'
+import CrearOrden from '../pages/CrearOrden'
 import Catalogo from '../pages/Catalogo'
 import Cajas from '../pages/Cajas'
 import ReservasConfig from '../pages/ReservasConfig'
@@ -28,7 +29,7 @@ import { todasLasRutas, puedeVer } from './registro'
 
 const VISTAS = {
   Dashboard, Cuentas, Prestamos, NuevoPrestamo, FlujoCaja,
-  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, LocalEstructura, Roles, Canales, Negocios, ConfiguracionGeneral, Agenda, ReservasConfig, OrdenesVenta, Ordenes, Catalogo, Cajas,
+  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, LocalEstructura, Roles, Canales, Negocios, ConfiguracionGeneral, Agenda, ReservasConfig, OrdenesVenta, Ordenes, CrearOrden, Catalogo, Cajas,
 }
 
 /**
