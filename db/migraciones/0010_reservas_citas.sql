@@ -21,7 +21,8 @@
 
 begin;
 
-create extension if not exists btree_gist;
+create schema if not exists extensions;
+create extension if not exists btree_gist with schema extensions;
 
 -- 1. Servicios = productos con duracion
 alter table productos add column if not exists duracion_min int check (duracion_min between 5 and 720);
@@ -490,6 +491,7 @@ create policy citas_lectura on citas for select to authenticated
 
 revoke all on reservas_config, horarios_atencion, profesionales, profesional_servicios, bloqueos_agenda, citas from anon;
 grant select, insert, update, delete on horarios_atencion, profesionales, profesional_servicios, bloqueos_agenda to authenticated;
+revoke all on reservas_config from authenticated; -- Supabase da todo por defecto: se deja solo lo necesario
 grant select, insert, delete on reservas_config to authenticated;
 grant update (slug, publico, intervalo_min, anticipacion_min_min, anticipacion_max_dias, max_vigentes_por_telefono, whatsapp, mensaje_confirmacion, actualizado_en)
   on reservas_config to authenticated;

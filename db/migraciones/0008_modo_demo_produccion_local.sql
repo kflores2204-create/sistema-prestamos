@@ -25,7 +25,7 @@ alter table locales add column if not exists modo_cambiado_en timestamptz;
 alter table locales add column if not exists modo_cambiado_por uuid references auth.users(id);
 
 -- La app nunca crea un local ya en produccion
-create or replace function forzar_modo_demo() returns trigger language plpgsql as $$
+create or replace function forzar_modo_demo() returns trigger language plpgsql set search_path to 'public' as $$
 begin
   if current_user in ('authenticated', 'anon') then
     new.modo := 'demo';
