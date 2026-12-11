@@ -1,7 +1,7 @@
 // Configuracion de la tienda por local (como IDPOS > Organizacion): spots, lugares de preparacion,
 // canales de venta, metodos de pago, horarios de recojo y delivery, y ajustes generales.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Plus, Search, Trash2, Flag, ChefHat, Radio, CreditCard, Store, Bike, SlidersHorizontal, Wallet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal'
@@ -10,20 +10,23 @@ import { CANALES, CANALES_PAGO, TIPOS_METODO, GRUPOS_AJUSTES, ajustesEfectivos, 
 import { TIPOS_ORDEN, nombreTipoOrden } from '../lib/estructuraLocal'
 import { DIAS, validarRangos, mensajeErrorReservas } from '../lib/reservas'
 
+// Misma estructura que Configuraciones > General: menu de secciones (icono, nombre y detalle) y panel.
 const SECCIONES = [
-  { id: 'spots', nombre: 'Spots', icono: Flag },
-  { id: 'lugares', nombre: 'Lugares de preparación', icono: ChefHat },
-  { id: 'canales', nombre: 'Canales de venta', icono: Radio },
-  { id: 'pagos', nombre: 'Métodos de pago', icono: CreditCard },
-  { id: 'recojo', nombre: 'Horarios para recojo', icono: Store },
-  { id: 'delivery', nombre: 'Horarios para delivery', icono: Bike },
-  { id: 'ajustes', nombre: 'Configuraciones', icono: SlidersHorizontal },
+  { id: 'spots', nombre: 'Spots', detalle: 'Zonas de trabajo, canales y lugares de preparación', icono: Flag },
+  { id: 'lugares', nombre: 'Lugares de preparación', detalle: 'Cocina, barra, caja…', icono: ChefHat },
+  { id: 'canales', nombre: 'Canales de venta', detalle: 'Qué tipos de orden se ofrecen por canal', icono: Radio },
+  { id: 'pagos', nombre: 'Métodos de pago', detalle: 'Por canal y método por defecto', icono: CreditCard },
+  { id: 'recojo', nombre: 'Horarios para recojo', detalle: 'Pedidos de recojo desde el ecommerce', icono: Store },
+  { id: 'delivery', nombre: 'Horarios para delivery', detalle: 'Envíos y delivery express', icono: Bike },
+  { id: 'ajustes', nombre: 'Configuraciones', detalle: 'Orden, impresoras, contable y más', icono: SlidersHorizontal },
 ]
+const seccionValida = (id) => (SECCIONES.some((x) => x.id === id) ? id : 'spots')
 const nombreCanal = (id) => CANALES.find((c) => c.id === id)?.nombre || id
 
 export default function ConfiguracionTienda() {
   const { empresaActual, locales, localId, setLocalId, local } = useLocalesReservas()
-  const [seccion, setSeccion] = useState(() => new URLSearchParams(window.location.search).get('seccion') || 'spots')
+  const [params, setParams] = useSearchParams()
+  const seccion = seccionValida(params.get('seccion'))
   const [d, setD] = useState(null)
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
@@ -55,30 +58,35 @@ export default function ConfiguracionTienda() {
   }, [localId, empresaActual])
   useEffect(() => { setD(null); cargar() }, [cargar])
 
-  function irA(id) {
-    setSeccion(id)
-    const u = new URL(window.location.href); u.searchParams.set('seccion', id); window.history.replaceState(null, '', u)
-  }
+  const irA = (id) => setParams({ seccion: id }, { replace: true })
   function hecho(m) { setOk(m); setError(''); setTimeout(() => setOk(''), 2200); cargar() }
   const comun = { d, localId, empresaId: empresaActual?.id, setError, hecho }
 
   return (
     <div>
       <div className="pagina-cabecera">
-        <h2>Configuración de la tienda</h2>
+        <h2>Tienda</h2>
         <SelectorLocal locales={locales} localId={localId} setLocalId={setLocalId} />
       </div>
       <p className="pagina-sub">Todo lo que hace funcionar las ventas de {local?.nombre || 'este local'}: dónde se atiende, qué canales y pagos acepta y en qué horarios.</p>
       {error && <div className="aviso-error" role="alert">{error}</div>}
       {ok && <div className="aviso-ok" role="status">{ok}</div>}
-      <div className="config-tienda">
-        <nav className="config-tienda-menu" aria-label="Secciones">
-          {SECCIONES.map(({ id, nombre, icono: Icono }) => (
-            <button key={id} className={seccion === id ? 'activo' : ''} aria-current={seccion === id ? 'page' : undefined} onClick={() => irA(id)}><Icono size={16} /> {nombre}</button>
+      <div className="config-layout">
+        <nav className="config-nav" aria-label="Secciones de la tienda">
+          {SECCIONES.map(({ id, nombre, detalle, icono: Icono }) => (
+            <button key={id} type="button" className={`config-nav-item ${seccion === id ? 'activo' : ''}`} aria-current={seccion === id ? 'page' : undefined} onClick={() => irA(id)}>
+              <Icono size={17} strokeWidth={2} />
+              <span><strong>{nombre}</strong><small>{detalle}</small></span>
+            </button>
           ))}
-          {localId && <Link to={`/locales/${localId}`} className="config-tienda-link"><Wallet size={16} /> Cajas, pisos y series</Link>}
+          {localId && (
+            <Link to={`/locales/${localId}`} className="config-nav-item">
+              <Wallet size={17} strokeWidth={2} />
+              <span><strong>Cajas, pisos y series</strong><small>En la estructura del local</small></span>
+            </Link>
+          )}
         </nav>
-        <section className="config-tienda-cuerpo">
+        <section className="config-panel">
           {!d ? (!error && <p className="pagina-sub" role="status">Cargando…</p>) : <>
             {seccion === 'spots' && <Spots {...comun} />}
             {seccion === 'lugares' && <Lugares {...comun} />}

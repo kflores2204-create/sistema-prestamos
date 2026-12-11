@@ -999,14 +999,6 @@ html { scrollbar-color: var(--border-strong) transparent; }
 @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } .tipos-orden button span { display: none; } .tipos-orden button.sel span { display: inline; } }
 
 /* ============ Configuración de la tienda ============ */
-.config-tienda { display: grid; grid-template-columns: 230px 1fr; gap: 20px; align-items: start; }
-.config-tienda-menu { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); border-radius: var(--radius); padding: 10px; }
-.config-tienda-menu button, .config-tienda-link { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; background: none; border-radius: 8px; text-align: left;
-  font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; text-decoration: none; border-left: 3px solid transparent; }
-.config-tienda-menu button:hover, .config-tienda-link:hover { color: var(--ink); background: var(--card); }
-.config-tienda-menu button.activo { color: var(--ink); font-weight: 600; background: var(--card); border-left-color: var(--accent); }
-.config-tienda-link { margin-top: 8px; border-top: 1px solid var(--border); border-radius: 0; padding-top: 12px; }
-.config-tienda-cuerpo { min-width: 0; }
 .seccion-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .seccion-cabecera h3, .seccion-cabecera h4 { margin: 0; color: var(--ink); }
 .seccion-cabecera h4 small, .canal-bloque h4 small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px; }
@@ -1040,11 +1032,6 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .ajustes-grupo { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow-sm); }
 .ajustes-grupo h4 { margin: 0 0 6px; color: var(--ink); }
 @media (max-width: 860px) {
-  .config-tienda { grid-template-columns: 1fr; }
-  .config-tienda-menu { position: static; flex-direction: row; overflow-x: auto; }
-  .config-tienda-menu button, .config-tienda-link { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
-  .config-tienda-menu button.activo { border-bottom-color: var(--accent); }
-  .config-tienda-link { margin-top: 0; border-top: 0; padding-top: 9px; }
   .grid-3 { grid-template-columns: 1fr 1fr; }
 
 /* =====================================================================
@@ -1398,3 +1385,4 @@ html { scrollbar-color: var(--border-strong) transparent; }
   .ip-card { width: auto; }
   .ip-drawer { max-width: 100%; }
 }
+a.config-nav-item { text-decoration: none; }
