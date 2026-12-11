@@ -49,18 +49,21 @@ export default function Agenda() {
 
   const cargar = useCallback(async () => {
     if (!localId) return
-    const [c, p, h, s, cfg] = await Promise.all([
+    const [c, p, h, s, cfg, cj, ov] = await Promise.all([
       supabase.from('citas').select('*').eq('local_id', localId)
         .gte('inicio', instanteLima(fecha, '00:00')).lt('inicio', instanteLima(sumarDias(fecha, 1), '00:00')).order('inicio'),
       supabase.from('profesionales').select('id, nombre, color, activo, orden').eq('local_id', localId).order('orden').order('nombre'),
       supabase.from('horarios_atencion').select('dia_semana, abre, cierra').eq('local_id', localId),
       supabase.from('productos').select('id, nombre, precio, duracion_min').eq('empresa_id', empresaActual.id).eq('activo', true).not('duracion_min', 'is', null).order('nombre'),
       supabase.from('reservas_config').select('slug, publico').eq('local_id', localId).maybeSingle(),
+      supabase.from('cajas').select('id, nombre').eq('local_id', localId).eq('activo', true).order('nombre'),
+      supabase.from('ordenes_venta').select('id, numero, total, estado').eq('local_id', localId)
+        .gte('creado_en', instanteLima(sumarDias(fecha, -60), '00:00')),
     ])
     const fallo = [c, p, h, s, cfg].find((r) => r.error)
     if (fallo) { setError(mensajeErrorReservas(fallo.error, 'cargar la agenda')); setDatos({ citas: [], profesionales: [], horarios: [], servicios: [] }); return }
     setError('')
-    setDatos({ citas: c.data, profesionales: p.data, horarios: h.data, servicios: s.data, config: cfg.data })
+    setDatos({ citas: c.data, profesionales: p.data, horarios: h.data, servicios: s.data, config: cfg.data, cajas: cj.data || [], ordenes: ov.data || [] })
   }, [localId, fecha, empresaActual])
   useEffect(() => { setDatos(null); cargar() }, [cargar])
 
@@ -178,6 +181,7 @@ export default function Agenda() {
 
       {abierta && (
         <DetalleCita cita={abierta} local={local} profesionales={datos.profesionales} nombreProf={nombreProf}
+          servicios={datos.servicios} cajas={datos.cajas} orden={datos.ordenes.find((o) => o.id === abierta.orden_id)}
           onClose={() => setAbierta(null)} onCambio={() => { setAbierta(null); cargar() }} />
       )}
       {nueva && (
@@ -188,8 +192,12 @@ export default function Agenda() {
   )
 }
 
-function DetalleCita({ cita, local, profesionales, nombreProf, onClose, onCambio }) {
-  const [modo, setModo] = useState('ver') // ver | cancelar | reprogramar
+const MEDIOS = [['efectivo', 'Efectivo'], ['yape', 'Yape'], ['plin', 'Plin'], ['tarjeta', 'Tarjeta'], ['transferencia', 'Transferencia'], ['otro', 'Otro']]
+
+function DetalleCita({ cita, local, profesionales, nombreProf, servicios, cajas, orden, onClose, onCambio }) {
+  const [modo, setModo] = useState('ver') // ver | cancelar | reprogramar | editar | cobrar
+  const [ed, setEd] = useState({ nombre: cita.cliente_nombre, telefono: telefonoLegible(cita.cliente_telefono).replace(/^\+/, ''), email: cita.cliente_email || '', servicio: cita.producto_id, notas: cita.notas || '' })
+  const [cobro, setCobro] = useState({ medio: 'efectivo', monto: cita.orden_id ? '' : String(cita.precio), caja: cajas?.[0]?.id || '', referencia: '' })
   const [motivo, setMotivo] = useState('')
   const [rep, setRep] = useState({ fecha: fechaISOEnZona(new Date(cita.inicio), ZONA), hora: horaEnZona(cita.inicio, ZONA), profesional: cita.profesional_id })
   const [aviso, setAviso] = useState('')
@@ -217,6 +225,7 @@ function DetalleCita({ cita, local, profesionales, nombreProf, onClose, onCambio
           <div><dt><MessageCircle size={15} /> WhatsApp</dt><dd>{telefonoLegible(cita.cliente_telefono)}{cita.cliente_email && <><br />{cita.cliente_email}</>}</dd></div>
           {cita.notas && <div><dt>Notas</dt><dd>{cita.notas}</dd></div>}
           {cita.motivo_cancelacion && <div><dt>Motivo</dt><dd>{cita.motivo_cancelacion}</dd></div>}
+          {cita.orden_id && <div><dt>Cobro</dt><dd>OV-{String(orden?.numero ?? '').padStart(6, '0')} · {orden ? (orden.estado === 'pagada' ? 'Pagada' : `Saldo pendiente de ${formatearSoles(orden.total)}`) : 'Registrado'}</dd></div>}
         </dl>
       </div>
       {aviso && <div className="aviso-error">{aviso}</div>}
@@ -232,7 +241,9 @@ function DetalleCita({ cita, local, profesionales, nombreProf, onClose, onCambio
               {ETIQUETA_ACCION[a]}
             </button>
           ))}
+          {(!cita.orden_id || orden?.estado === 'abierta') && !['cancelada', 'no_asistio'].includes(cita.estado) && <button className="btn" onClick={() => setModo('cobrar')}>{cita.orden_id ? 'Cobrar saldo' : 'Cobrar'}</button>}
           {accionesCita(cita.estado).length > 0 && <>
+            {!cita.orden_id && <button className="chip" onClick={() => setModo('editar')}>Editar datos</button>}
             <button className="chip" onClick={() => setModo('reprogramar')}>Reprogramar</button>
             <button className="chip cita-peligro" onClick={() => setModo('cancelar')}>Cancelar cita</button>
           </>}
@@ -245,6 +256,54 @@ function DetalleCita({ cita, local, profesionales, nombreProf, onClose, onCambio
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="chip" onClick={() => setModo('ver')}>Volver</button>
             <button className="btn cita-btn-peligro" disabled={ocupado || motivo.trim().length < 3}>Cancelar cita</button>
+          </div>
+        </form>
+      )}
+
+      {modo === 'editar' && (
+        <form className="cuenta-form" onSubmit={(e) => { e.preventDefault(); ejecutar('editar_cita', { p_cita: cita.id, p_cliente: { nombre: ed.nombre.trim(), telefono: ed.telefono, email: ed.email.trim() }, p_servicio: ed.servicio, p_notas: ed.notas }) }}>
+          <label>Clienta<input className="input" autoFocus maxLength={120} value={ed.nombre} onChange={(e) => setEd({ ...ed, nombre: e.target.value })} /></label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <label>WhatsApp<input className="input" type="tel" inputMode="numeric" value={ed.telefono} onChange={(e) => setEd({ ...ed, telefono: e.target.value })} /></label>
+            <label>Correo<input className="input" type="email" value={ed.email} onChange={(e) => setEd({ ...ed, email: e.target.value })} /></label>
+          </div>
+          <label>Servicio
+            <select className="input" value={ed.servicio} onChange={(e) => setEd({ ...ed, servicio: e.target.value })}>
+              {servicios.map((x) => <option key={x.id} value={x.id}>{x.nombre} · {textoDuracion(x.duracion_min)} · {formatearSoles(x.precio)}</option>)}
+            </select>
+          </label>
+          {ed.servicio !== cita.producto_id && <p className="config-nota" style={{ margin: 0 }}>Al cambiar el servicio se recalculan la hora de término y el precio.</p>}
+          <label>Notas<textarea className="input" rows={2} maxLength={500} value={ed.notas} onChange={(e) => setEd({ ...ed, notas: e.target.value })} /></label>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="chip" onClick={() => setModo('ver')}>Volver</button>
+            <button className="btn" disabled={ocupado || ed.nombre.trim().length < 2}>Guardar cambios</button>
+          </div>
+        </form>
+      )}
+
+      {modo === 'cobrar' && (
+        <form className="cuenta-form" onSubmit={(e) => { e.preventDefault(); ejecutar('cobrar_cita', { p_cita: cita.id, p_caja: cobro.caja || null, p_medio: cobro.medio, p_monto: cobro.monto === '' ? null : Number(cobro.monto), p_referencia: cobro.referencia.trim() || null }) }}>
+          <p className="config-nota" style={{ margin: 0 }}>Se crea una orden de venta con el servicio y la cita queda como atendida. El comprobante electrónico se emitirá desde Ventas cuando esté activo.</p>
+          <fieldset className="reservas-fieldset"><legend>Medio de pago</legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {MEDIOS.map(([v, n]) => <button key={v} type="button" className={`chip ${cobro.medio === v ? 'chip-active' : ''}`} aria-pressed={cobro.medio === v} onClick={() => setCobro({ ...cobro, medio: v })}>{n}</button>)}
+            </div>
+          </fieldset>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <label>Monto (S/){cita.orden_id && <small> — vacío = todo el saldo</small>}<input className="input" type="number" min={0.01} step="0.01" value={cobro.monto} onChange={(e) => setCobro({ ...cobro, monto: e.target.value })} /></label>
+            {cajas?.length > 0 && (
+              <label>Caja
+                <select className="input" value={cobro.caja} onChange={(e) => setCobro({ ...cobro, caja: e.target.value })}>
+                  {cajas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          {cobro.medio !== 'efectivo' && <label>N° de operación (opcional)<input className="input" maxLength={60} value={cobro.referencia} onChange={(e) => setCobro({ ...cobro, referencia: e.target.value })} /></label>}
+          {!cita.orden_id && Number(cobro.monto) < Number(cita.precio) && <p className="config-nota" style={{ margin: 0 }}>Pago parcial: quedará un saldo de {formatearSoles(Number(cita.precio) - Number(cobro.monto || 0))}.</p>}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="chip" onClick={() => setModo('ver')}>Volver</button>
+            <button className="btn" disabled={ocupado || (cobro.monto !== '' && !(Number(cobro.monto) > 0))}>{ocupado ? 'Cobrando…' : cobro.monto === '' ? 'Cobrar saldo' : `Cobrar ${formatearSoles(cobro.monto)}`}</button>
           </div>
         </form>
       )}
