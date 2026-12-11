@@ -108,6 +108,7 @@ export const MODULOS = [
         // Estructura de un local (pisos, zonas, cajas, series): mantiene "Locales" resaltado.
         internas: [{ ruta: '/locales/:id', vista: 'LocalEstructura' }],
       },
+      { id: 'tienda', nombre: 'Configuración de tienda', icono: Store, ruta: '/tienda/configuracion', vista: 'ConfiguracionTienda', paquete: 'pos' },
       { id: 'roles', nombre: 'Roles y permisos', icono: ShieldCheck, ruta: '/roles', vista: 'Roles', paquete: 'tenencia' },
       // Alta de negocios y eleccion de sus modulos (solo dueno de la plataforma; el servidor lo valida)
       { id: 'negocios', nombre: 'Negocios', icono: Building2, ruta: '/negocios', vista: 'Negocios', paquete: 'tenencia' },

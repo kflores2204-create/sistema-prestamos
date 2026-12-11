@@ -5,6 +5,8 @@
 export const CANALES_VENTA = [
   { id: 'punto_venta', nombre: 'Punto de ventas' },
   { id: 'ecommerce', nombre: 'E-Commerce' },
+  { id: 'agregadores', nombre: 'Agregadores' },
+  { id: 'auto_atendido', nombre: 'Auto-atendido' },
 ]
 
 export const TIPOS_ORDEN = [

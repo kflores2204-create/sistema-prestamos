@@ -997,3 +997,53 @@ html { scrollbar-color: var(--border-strong) transparent; }
 .pos-badge { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 11px; font-weight: 700; background: var(--accent); color: #fff; border-radius: 999px; min-width: 20px; height: 20px; display: grid; place-items: center; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } .tipos-orden button span { display: none; } .tipos-orden button.sel span { display: inline; } }
+
+/* ============ Configuración de la tienda ============ */
+.config-tienda { display: grid; grid-template-columns: 230px 1fr; gap: 20px; align-items: start; }
+.config-tienda-menu { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); border-radius: var(--radius); padding: 10px; }
+.config-tienda-menu button, .config-tienda-link { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; background: none; border-radius: 8px; text-align: left;
+  font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; text-decoration: none; border-left: 3px solid transparent; }
+.config-tienda-menu button:hover, .config-tienda-link:hover { color: var(--ink); background: var(--card); }
+.config-tienda-menu button.activo { color: var(--ink); font-weight: 600; background: var(--card); border-left-color: var(--accent); }
+.config-tienda-link { margin-top: 8px; border-top: 1px solid var(--border); border-radius: 0; padding-top: 12px; }
+.config-tienda-cuerpo { min-width: 0; }
+.seccion-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.seccion-cabecera h3, .seccion-cabecera h4 { margin: 0; color: var(--ink); }
+.seccion-cabecera h4 small, .canal-bloque h4 small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-apagado { opacity: .5; border-style: dashed; }
+.lista-interruptores { display: flex; flex-direction: column; }
+.interruptor-fila { display: flex !important; flex-direction: row !important; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-weight: 400 !important; font-size: 14px; }
+.interruptor-fila:last-child { border-bottom: 0; }
+.interruptor-fila small { color: var(--muted); }
+.interruptor { flex: none; position: relative; width: 44px; height: 24px; border-radius: 999px; border: 0; background: var(--border-strong); cursor: pointer; transition: background .15s; padding: 0; }
+.interruptor span { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
+.interruptor.on { background: var(--green); }
+.interruptor.on span { transform: translateX(20px); }
+.interruptor:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 2px; }
+.canal-bloque { margin: 18px 0; }
+.canal-bloque h4 { margin: 0 0 10px; color: var(--ink); }
+.canal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.canal-tarjeta { display: flex !important; flex-direction: row !important; justify-content: space-between; align-items: center; gap: 10px; padding: 14px; background: var(--card);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); font-weight: 500 !important; color: var(--ink); }
+.canal-grid.metodos .canal-tarjeta { padding: 12px; font-size: 14px; }
+.chip-mini.aplica { background: var(--green-bg); color: var(--green); margin-left: 6px; }
+.dias-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dias-chips button { position: relative; min-width: 96px; min-height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card);
+  font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.dias-chips button.sel { background: var(--ink); color: #fff; border-color: var(--ink); }
+.dias-chips button em { position: absolute; top: -6px; right: -6px; font-style: normal; font-size: 11px; background: var(--accent); color: #fff; border-radius: 999px; min-width: 18px; height: 18px; display: grid; place-items: center; }
+.lista-horarios { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+.lista-horarios li { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.ajustes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; align-items: start; }
+.ajustes-grupo { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+.ajustes-grupo h4 { margin: 0 0 6px; color: var(--ink); }
+@media (max-width: 860px) {
+  .config-tienda { grid-template-columns: 1fr; }
+  .config-tienda-menu { position: static; flex-direction: row; overflow-x: auto; }
+  .config-tienda-menu button, .config-tienda-link { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
+  .config-tienda-menu button.activo { border-bottom-color: var(--accent); }
+  .config-tienda-link { margin-top: 0; border-top: 0; padding-top: 9px; }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+}
