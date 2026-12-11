@@ -2,7 +2,7 @@
 // Solo usa 3 funciones de la base (reservas_publico, reservas_disponibilidad, reservar_cita);
 // la disponibilidad, el precio y la duracion los decide el servidor.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import {
   diasReservables, fechaCorta, fechaLarga, horarioPorDia, textoHorarioDia, textoDuracion, formatearSoles,
@@ -29,6 +29,7 @@ function archivoCalendario({ titulo, inicio, fin, lugar }) {
 
 export default function ReservarPublico() {
   const { slug } = useParams()
+  const [params] = useSearchParams()
   const [agenda, setAgenda] = useState(null)
   const [errorCarga, setErrorCarga] = useState('')
   const [paso, setPaso] = useState(0)
@@ -47,9 +48,15 @@ export default function ReservarPublico() {
   useEffect(() => {
     supabase.rpc('reservas_publico', { p_slug: slug }).then(({ data, error }) => {
       if (error) setErrorCarga(/no disponible/i.test(error.message) ? 'Esta agenda no está disponible.' : mensajeErrorReservas(error, 'cargar la agenda'))
-      else { setAgenda(data); document.title = `Reservar · ${data.local}` }
+      else {
+        setAgenda(data)
+        document.title = `Reservar · ${data.local}`
+        // Viene desde la web del negocio con un servicio elegido: se salta al paso de fecha y hora
+        const elegido = data.servicios.find((x) => x.id === params.get('servicio'))
+        if (elegido) { setServicio(elegido); setPaso(1) }
+      }
     })
-  }, [slug])
+  }, [slug]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const dias = useMemo(() => agenda ? diasReservables(agenda.hoy, Math.min(agenda.anticipacion_max_dias, 60), agenda.horarios) : [], [agenda])
   const horarioSemana = useMemo(() => horarioPorDia(agenda?.horarios), [agenda])
