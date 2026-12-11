@@ -87,7 +87,7 @@ create unique index if not exists asignacion_unica on usuario_asignaciones
   (usuario_id, local_id, coalesce(caja_id, '00000000-0000-0000-0000-000000000000'), coalesce(zona_id, '00000000-0000-0000-0000-000000000000'));
 
 -- 6. Coherencia: caja, piso y zona deben pertenecer al mismo local y empresa que la fila que los referencia
-create or replace function validar_estructura_local() returns trigger language plpgsql as $$
+create or replace function validar_estructura_local() returns trigger language plpgsql set search_path to 'public' as $$
 begin
   if not exists (select 1 from locales l where l.id = new.local_id and l.empresa_id = new.empresa_id) then
     raise exception 'El local no pertenece a la empresa';
@@ -201,6 +201,7 @@ create policy asignaciones_gestion on usuario_asignaciones for all to authentica
 -- El correlativo solo cambia por siguiente_correlativo; la app no puede escribirlo directo
 grant select on pisos, zonas_trabajo, cajas, series_comprobante, usuario_asignaciones to authenticated;
 grant insert, update, delete on pisos, zonas_trabajo, cajas, usuario_asignaciones to authenticated;
+revoke update on series_comprobante from authenticated; -- Supabase da todo por defecto: el correlativo no se edita directo
 grant insert, delete on series_comprobante to authenticated;
 grant update (tipo, serie, caja_id, activo) on series_comprobante to authenticated;
 

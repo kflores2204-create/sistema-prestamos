@@ -247,6 +247,9 @@ create policy items_lectura on orden_items for select to authenticated
 create policy pagos_lectura on pagos_orden for select to authenticated
   using (exists (select 1 from ordenes_venta o where o.id = pagos_orden.orden_id));
 
+-- Supabase da todos los privilegios por defecto: se quitan las escrituras directas (solo funciones)
+revoke insert, update, delete, truncate on ordenes_venta, orden_items, pagos_orden, contadores from authenticated, anon;
+revoke select on contadores from authenticated, anon;
 grant select on ordenes_venta, orden_items, pagos_orden to authenticated;
 grant select, insert, update, delete on categorias, productos to authenticated;
 

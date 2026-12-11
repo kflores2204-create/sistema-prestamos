@@ -18,11 +18,13 @@ import Roles from '../pages/Roles'
 import Canales from '../pages/Canales'
 import Negocios from '../pages/Negocios'
 import ConfiguracionGeneral from '../pages/ConfiguracionGeneral'
+import Agenda from '../pages/Agenda'
+import ReservasConfig from '../pages/ReservasConfig'
 import { todasLasRutas, puedeVer } from './registro'
 
 const VISTAS = {
   Dashboard, Cuentas, Prestamos, NuevoPrestamo, FlujoCaja,
-  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, LocalEstructura, Roles, Canales, Negocios, ConfiguracionGeneral,
+  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, LocalEstructura, Roles, Canales, Negocios, ConfiguracionGeneral, Agenda, ReservasConfig,
 }
 
 /**

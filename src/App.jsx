@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { EmpresaProvider, useEmpresa } from './lib/EmpresaContext'
@@ -9,6 +9,9 @@ import Perfil from './pages/Perfil'
 import { rutasPermitidas } from './modulos/rutas'
 import { paquetesActivos } from './modulos/registro'
 import './styles.css'
+
+// Pagina publica de reservas: carga aparte para que las clientas no descarguen el panel completo.
+const ReservarPublico = lazy(() => import('./pages/ReservarPublico'))
 
 function AppAutenticada({ session }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -59,6 +62,8 @@ export default function App() {
       <Routes>
         {/* publica: Google necesita poder acceder a esta pagina sin iniciar sesion */}
         <Route path="/privacidad" element={<Privacidad />} />
+        {/* publica: las clientas reservan sin cuenta; solo usa funciones seguras de la base */}
+        <Route path="/reservar/:slug" element={<Suspense fallback={null}><ReservarPublico /></Suspense>} />
         <Route path="/*" element={session ? <EmpresaProvider><AppAutenticada session={session} /></EmpresaProvider> : <Login />} />
       </Routes>
     </BrowserRouter>
