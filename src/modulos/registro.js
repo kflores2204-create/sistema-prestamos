@@ -73,7 +73,7 @@ export const MODULOS = [
     submodulos: [
       { id: 'ordenes', nombre: 'Órdenes', icono: ShoppingCart, ruta: '/ventas/ordenes', vista: 'Ordenes', internas: [{ ruta: '/ventas/ordenes/nueva', vista: 'CrearOrden' }] },
       { id: 'historial-ventas', nombre: 'Historial de ventas', icono: History, ruta: '/ventas/historial', vista: 'OrdenesVenta' },
-      { id: 'productos', nombre: 'Productos', icono: Package, ruta: '/ventas/productos', vista: 'Productos', internas: [{ ruta: '/ventas/catalogo', vista: 'Productos' }] },
+      { id: 'productos', nombre: 'Productos', icono: Package, ruta: '/ventas/productos', vista: 'Productos', internas: [{ ruta: '/ventas/catalogo', vista: 'Productos' }, { ruta: '/ventas/productos/nuevo', vista: 'ProductoEditor' }, { ruta: '/ventas/productos/historial', vista: 'HistorialProductos' }, { ruta: '/ventas/productos/:id', vista: 'ProductoEditor' }] },
       { id: 'categorias', nombre: 'Categorías', icono: LayoutGrid, ruta: '/ventas/categorias', vista: 'Categorias' },
       { id: 'cajas', nombre: 'Cajas', icono: Wallet, ruta: '/ventas/cajas', vista: 'Cajas' },
     ],
