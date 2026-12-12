@@ -73,7 +73,7 @@ export default function Productos() {
       <div className="pagina-cabecera">
         <div><h2>Productos</h2><p className="pagina-sub">Productos, toppings, servicios y combos de {empresaActual?.nombre || 'la empresa'}.</p></div>
         <span className="cfg-acciones">
-          <MenuExcelProductos datos={datos} filtrados={lista} empresa={empresaActual} onImportado={(m) => { aviso(m); cargar() }} onError={setError} />
+          <MenuExcelProductos datos={datos} filtrados={lista} empresa={empresaActual} onImportado={(m) => { aviso(m); cargar() }} />
           <button className="btn" onClick={() => setCrear(true)}><Plus size={16} /> Crear</button>
           <span className="prod-menu-envoltura">
             <button className="icono-boton cfg-boton-borde" aria-label="Más opciones" aria-expanded={tuerca} onClick={() => setTuerca(!tuerca)}><Settings size={17} /></button>

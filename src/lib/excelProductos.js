@@ -34,32 +34,33 @@ const BASE = [
 ]
 const GRUPO_PRODUCTOS = BASE.map(([k]) => k).filter((k) => !['uuid', 'moneda'].includes(k))
 
-/** Las plantillas del menú Excel. */
+/** Las plantillas del menú Excel (todas con la dinámica v2 de IDPOS: elegir campos y precios por moneda). */
 export const PLANTILLAS = {
-  listado: { titulo: 'Listado de productos', archivo: 'listado_de_productos', reporte: true, conUuid: false, tildes: true },
-  listado_v2: { titulo: 'Listado de productos v2', archivo: 'listado_de_productos_v2', reporte: true, conUuid: false, tildes: true, elegirCampos: true, filtros: true },
+  listado: { titulo: 'Listado de productos', archivo: 'listado_de_productos', reporte: true, conUuid: false, tildes: true, elegirCampos: true, filtros: true },
   precios: { titulo: 'Actualización masiva de precios', archivo: 'actualizacion_masiva_de_precios', modo: 'precios', conUuid: true, crc: true,
-    campos: ['uuid', 'nombre', 'sku', 'tipo', 'max_por_orden', 'marca', 'categoria_sku', 'moneda'], soloPrecios: true },
-  productos: { titulo: 'Actualización masiva de productos', archivo: 'actualizacion_masiva_de_productos', modo: 'actualizar', conUuid: true, crc: true, sinSunat: true },
-  productos_v2: { titulo: 'Actualización masiva de productos V2', archivo: 'actualizacion_masiva_de_productos_v2', modo: 'actualizar', conUuid: true, crc: true,
+    reporte: true, nota: true, porMoneda: true, elegirCampos: true, campos: ['uuid', 'nombre', 'sku', 'tipo', 'max_por_orden', 'marca', 'categoria_sku', 'moneda'], soloPrecios: true },
+  productos: { titulo: 'Actualización masiva de productos', archivo: 'actualizacion_masiva_de_productos', modo: 'actualizar', conUuid: true, crc: true,
     reporte: true, nota: true, porMoneda: true, elegirCampos: true },
   creacion: { titulo: 'Creación masiva de productos', archivo: 'creacion_masiva_de_productos', modo: 'crear', conUuid: false, vacia: true },
 }
 
-/** Campos que se pueden elegir en las plantillas v2 (siempre van UUID, Nombre y Sku). */
-export const CAMPOS_ELEGIBLES = BASE.filter(([k]) => !['uuid', 'nombre', 'sku', 'lugares_personalizados'].includes(k)).map(([k, t]) => ({ clave: k, titulo: t }))
-  .concat([{ clave: 'precios', titulo: 'Precios por catálogo' }, { clave: 'impuestos', titulo: 'Impuestos' }])
+const FIJOS = ['uuid', 'nombre', 'sku', 'lugares_personalizados']
+/** Campos que se pueden elegir en cada plantilla (siempre van UUID, Nombre y Sku; en precios, siempre los precios). */
+export function camposElegibles(idPlantilla) {
+  const pl = PLANTILLAS[idPlantilla]
+  const base = BASE.filter(([k]) => !FIJOS.includes(k) && (!pl.campos || pl.campos.includes(k))).map(([k, t]) => ({ clave: k, titulo: t }))
+  return pl.soloPrecios ? base : base.concat([{ clave: 'precios', titulo: 'Precios por catálogo' }, { clave: 'impuestos', titulo: 'Impuestos' }])
+}
 
 /** Columnas de una plantilla: [{ titulo, clave, grupo, catalogo?, moneda?, comparar?, impuesto? }]. */
 export function columnasPlantilla(idPlantilla, { catalogos = [], impuestos = [], campos = null } = {}) {
   const pl = PLANTILLAS[idPlantilla]
-  const elegido = (k) => !campos || ['uuid', 'nombre', 'sku'].includes(k) || campos.includes(k)
+  const elegido = (k) => !campos || ['uuid', 'nombre', 'sku'].includes(k) || (k === 'precios' && pl.soloPrecios) || campos.includes(k)
   const cols = []
   const claves = pl.campos || BASE.map(([k]) => k)
   for (const k of claves) {
     const def = BASE.find((b) => b[0] === k)
     if (k === 'uuid' && !pl.conUuid) continue
-    if (k === 'codigo_sunat' && pl.sinSunat) continue
     if (!elegido(k)) continue
     cols.push({ clave: k, titulo: pl.tildes ? def[1] : def[2] || def[1], grupo: k === 'uuid' || k === 'moneda' ? null : 'productos' })
   }
