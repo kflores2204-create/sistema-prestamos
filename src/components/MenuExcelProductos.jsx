@@ -8,16 +8,14 @@ import Desplegable from './Desplegable'
 import { descargarArchivo } from '../lib/ventas'
 import { mensajeErrorReservas } from '../lib/reservas'
 import { PESTANAS, filtrarListado, FILTROS_AVANZADOS_VACIOS } from '../lib/productosIdpos'
-import { PLANTILLAS, CAMPOS_ELEGIBLES, columnasPlantilla, filasPlantilla, leerPlantilla, leerCategorias, hojaCategorias, fechaReporte } from '../lib/excelProductos'
+import { PLANTILLAS, camposElegibles, columnasPlantilla, filasPlantilla, leerPlantilla, leerCategorias, hojaCategorias, fechaReporte } from '../lib/excelProductos'
 
-const MENU = ['listado', 'listado_v2', 'precios', 'productos', 'productos_v2', 'creacion']
-const BETA = new Set(['listado_v2', 'precios', 'productos_v2'])
+const MENU = ['listado', 'precios', 'productos', 'creacion']
 const MAX_ARCHIVO = 10 * 1024 * 1024
 
-export default function MenuExcelProductos({ datos, empresa, onImportado, onError }) {
+export default function MenuExcelProductos({ datos, empresa, onImportado }) {
   const [abierto, setAbierto] = useState(false)
   const [plantilla, setPlantilla] = useState(null)
-  const [ocupado, setOcupado] = useState(false)
 
   async function extras() {
     const id = empresa.id
@@ -31,13 +29,7 @@ export default function MenuExcelProductos({ datos, empresa, onImportado, onErro
     return { impuestos: i.data, unidades: u.data, sunat: s.data }
   }
 
-  async function elegir(id) {
-    setAbierto(false)
-    if (id !== 'listado') return setPlantilla(id)
-    setOcupado(true)
-    try { await descargar('listado', datos.productos) } catch (e) { onError(mensajeErrorReservas(e, 'generar el Excel')) }
-    setOcupado(false)
-  }
+  function elegir(id) { setAbierto(false); setPlantilla(id) }
 
   async function descargar(id, productos, campos = null) {
     const pl = PLANTILLAS[id]
@@ -89,7 +81,7 @@ export default function MenuExcelProductos({ datos, empresa, onImportado, onErro
       const n = Math.max(...listas.map((l) => l[1].length))
       for (let r = 0; r < n; r++) ho.addRow(listas.map((l) => l[1][r] ?? null))
       listas.forEach((_, i) => { ho.getColumn(i + 1).width = 24 })
-      if (id === 'creacion' || id === 'productos_v2') {
+      if (id === 'creacion' || id === 'productos') {
         const hs = wb.addWorksheet('Códigos SUNAT')
         hs.addRow(['Descripción', 'Código', 'Rubro', 'Anexo']).font = { bold: true }
         for (const s of x.sunat) hs.addRow([s.descripcion, s.codigo, s.rubro, s.anexo])
@@ -102,10 +94,10 @@ export default function MenuExcelProductos({ datos, empresa, onImportado, onErro
 
   return (
     <span className="prod-menu-envoltura">
-      <button className="btn secondary" aria-expanded={abierto} onClick={() => setAbierto(!abierto)} disabled={!datos || ocupado}>
-        <FileSpreadsheet size={15} /> {ocupado ? 'Generando…' : 'Excel'} <ChevronDown size={14} /></button>
+      <button className="btn secondary" aria-expanded={abierto} onClick={() => setAbierto(!abierto)} disabled={!datos}>
+        <FileSpreadsheet size={15} /> Excel <ChevronDown size={14} /></button>
       {abierto && <Desplegable onCerrar={() => setAbierto(false)}>
-        {MENU.map((id) => <button key={id} onClick={() => elegir(id)}>{PLANTILLAS[id].titulo}{BETA.has(id) && <span className="chip-mini">beta</span>}</button>)}
+        {MENU.map((id) => <button key={id} onClick={() => elegir(id)}>{PLANTILLAS[id].titulo}</button>)}
       </Desplegable>}
       {plantilla && <ModalPlantilla id={plantilla} datos={datos} empresa={empresa} extras={extras} descargar={descargar}
         onClose={() => setPlantilla(null)} onImportado={(m) => { setPlantilla(null); onImportado(m) }} />}
@@ -115,7 +107,8 @@ export default function MenuExcelProductos({ datos, empresa, onImportado, onErro
 
 function ModalPlantilla({ id, datos, empresa, extras, descargar, onClose, onImportado }) {
   const pl = PLANTILLAS[id]
-  const [campos, setCampos] = useState(CAMPOS_ELEGIBLES.map((c) => c.clave))
+  const elegibles = camposElegibles(id)
+  const [campos, setCampos] = useState(elegibles.map((c) => c.clave))
   const [f, setF] = useState({ texto: '', pestana: 'todos', catalogo: '', categoria: '', subcategoria: '', disponible: '' })
   const [lectura, setLectura] = useState(null)
   const [aviso, setAviso] = useState(''); const [ocupado, setOcupado] = useState(false)
@@ -123,7 +116,7 @@ function ModalPlantilla({ id, datos, empresa, extras, descargar, onClose, onImpo
   const productos = pl.filtros
     ? filtrarListado(datos.productos, datos.cats, datos.precios, { ...f, avanzados: { ...FILTROS_AVANZADOS_VACIOS, disponible: f.disponible } })
     : datos.productos
-  const todos = campos.length === CAMPOS_ELEGIBLES.length
+  const todos = campos.length === elegibles.length
 
   async function bajar() {
     setOcupado(true); setAviso('')
@@ -191,18 +184,18 @@ function ModalPlantilla({ id, datos, empresa, extras, descargar, onClose, onImpo
       )}
       {pl.elegirCampos && (
         <fieldset className="reservas-fieldset prod-excel-filtros"><legend>Campos a incluir</legend>
-          <label className="reservas-check"><input type="checkbox" checked={todos} onChange={(e) => setCampos(e.target.checked ? CAMPOS_ELEGIBLES.map((c) => c.clave) : [])} /> <strong>Todos los campos</strong></label>
-          <div className="prod-campos">{CAMPOS_ELEGIBLES.map((c) => (
+          <label className="reservas-check"><input type="checkbox" checked={todos} onChange={(e) => setCampos(e.target.checked ? elegibles.map((c) => c.clave) : [])} /> <strong>Todos los campos</strong></label>
+          <div className="prod-campos">{elegibles.map((c) => (
             <label key={c.clave} className="reservas-check"><input type="checkbox" checked={campos.includes(c.clave)}
               onChange={(e) => setCampos(e.target.checked ? [...campos, c.clave] : campos.filter((x) => x !== c.clave))} /> {c.titulo}</label>
           ))}</div>
-          <small className="cfg-ayuda-texto">{pl.conUuid ? 'UUID, Nombre y Sku' : 'Nombre y Sku'} van siempre.</small>
+          <small className="cfg-ayuda-texto">{pl.conUuid ? 'UUID, Nombre y Sku' : 'Nombre y Sku'}{pl.soloPrecios ? ' y los precios por catálogo y moneda' : ''} van siempre.</small>
         </fieldset>
       )}
       {pl.modo && (
         <ol className="prod-excel-pasos">
           <li><span>{pl.modo === 'crear' ? 'Descarga la plantilla vacía' : 'Descarga los productos'} y completa el Excel.</span></li>
-          <li><span>Sube el archivo. {pl.conUuid && 'Los campos UUID y CRC32 son referenciales: no los modifiques ni dupliques. Para productos nuevos van en blanco.'}</span></li>
+          <li><span>Sube el archivo. {pl.conUuid && 'Los campos UUID y CRC32 son referenciales: no los modifiques ni dupliques.'} {pl.modo === 'precios' ? 'Solo se actualizan precios de productos que ya existen.' : pl.modo === 'actualizar' ? 'Para productos nuevos van en blanco.' : ''}</span></li>
         </ol>
       )}
       <button className="btn secondary" onClick={bajar} disabled={ocupado || (pl.filtros && !productos.length)}><Download size={15} />

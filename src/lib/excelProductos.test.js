@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { crc32, columnasPlantilla, filasPlantilla, leerPlantilla, ubicarEncabezado, hojaCategorias, leerCategorias, fechaReporte } from './excelProductos'
+import { crc32, camposElegibles, columnasPlantilla, filasPlantilla, leerPlantilla, ubicarEncabezado, hojaCategorias, leerCategorias, fechaReporte } from './excelProductos'
 
 const catalogos = [{ nombre: 'PRINCIPAL' }, { nombre: 'RAPPI' }]
 const impuestos = [{ id: 'i18', nombre: 'IGV 18', tipo: 'igv', activo: true }, { id: 'rc13', nombre: 'RC 13', tipo: 'rc', activo: true }, { id: 'x', nombre: 'RC 5', tipo: 'rc', activo: false }]
@@ -17,18 +17,21 @@ describe('crc32', () => {
 })
 
 describe('columnas', () => {
-  it('actualización de precios igual a IDPOS', () => {
+  it('actualización de precios con la dinámica v2: por moneda y campos elegidos', () => {
     expect(columnasPlantilla('precios', { catalogos, impuestos }).map((c) => c.titulo)).toEqual(['UUID', 'Nombre', 'Sku', 'Tipo', 'Maximo por orden', 'Marca', 'SKU Categoria', 'Moneda',
-      'Precio en PRINCIPAL', 'Precio a comparar en PRINCIPAL', 'Precio en RAPPI', 'Precio a comparar en RAPPI', 'CRC32-Precios'])
+      'Precio en PRINCIPAL (USD)', 'Precio a comparar en PRINCIPAL (USD)', 'Precio en PRINCIPAL (PEN)', 'Precio a comparar en PRINCIPAL (PEN)',
+      'Precio en RAPPI (USD)', 'Precio a comparar en RAPPI (USD)', 'Precio en RAPPI (PEN)', 'Precio a comparar en RAPPI (PEN)', 'CRC32-Precios'])
+    const t = columnasPlantilla('precios', { catalogos: [{ nombre: 'PRINCIPAL' }], impuestos, campos: ['marca'] }).map((c) => c.titulo)
+    expect(t).toEqual(['UUID', 'Nombre', 'Sku', 'Marca', 'Precio en PRINCIPAL (USD)', 'Precio a comparar en PRINCIPAL (USD)', 'Precio en PRINCIPAL (PEN)', 'Precio a comparar en PRINCIPAL (PEN)', 'CRC32-Precios'])
+    expect(camposElegibles('precios').map((c) => c.clave)).toEqual(['tipo', 'max_por_orden', 'marca', 'categoria_sku', 'moneda'])
   })
-  it('productos v1 sin SUNAT, impuestos activos y CRC por grupo', () => {
-    const t = columnasPlantilla('productos', { catalogos, impuestos }).map((c) => c.titulo)
-    expect(t).not.toContain('Codigo de producto SUNAT')
-    expect(t.slice(-9)).toEqual(['Precio en RAPPI', 'Precio a comparar en RAPPI', 'Precio en PRINCIPAL', 'Precio a comparar en PRINCIPAL', 'Impuesto IGV 18', 'Impuesto RC 13', 'CRC32 Productos', 'CRC32 Precios', 'CRC32 Impuestos'])
-  })
-  it('v2 por moneda y campos elegidos', () => {
-    const t = columnasPlantilla('productos_v2', { catalogos: [{ nombre: 'PRINCIPAL' }], impuestos, campos: ['marca', 'precios'] }).map((c) => c.titulo)
-    expect(t).toEqual(['UUID', 'Nombre', 'Sku', 'Marca', 'Precio en PRINCIPAL (USD)', 'Precio a comparar en PRINCIPAL (USD)', 'Precio en PRINCIPAL (PEN)', 'Precio a comparar en PRINCIPAL (PEN)', 'CRC32 Productos', 'CRC32 Precios'])
+  it('actualización de productos por moneda, impuestos activos y CRC por grupo', () => {
+    const t = columnasPlantilla('productos', { catalogos: [{ nombre: 'PRINCIPAL' }], impuestos }).map((c) => c.titulo)
+    expect(t).toContain('Codigo de producto SUNAT')
+    expect(t.slice(-9)).toEqual(['Precio en PRINCIPAL (USD)', 'Precio a comparar en PRINCIPAL (USD)', 'Precio en PRINCIPAL (PEN)', 'Precio a comparar en PRINCIPAL (PEN)',
+      'Impuesto IGV 18', 'Impuesto RC 13', 'CRC32 Productos', 'CRC32 Precios', 'CRC32 Impuestos'])
+    const c = columnasPlantilla('productos', { catalogos: [{ nombre: 'PRINCIPAL' }], impuestos, campos: ['marca', 'precios'] }).map((x) => x.titulo)
+    expect(c).toEqual(['UUID', 'Nombre', 'Sku', 'Marca', 'Precio en PRINCIPAL (USD)', 'Precio a comparar en PRINCIPAL (USD)', 'Precio en PRINCIPAL (PEN)', 'Precio a comparar en PRINCIPAL (PEN)', 'CRC32 Productos', 'CRC32 Precios'])
   })
   it('listado con tildes y sin UUID', () => {
     const t = columnasPlantilla('listado', { catalogos, impuestos }).map((c) => c.titulo)
@@ -43,16 +46,17 @@ describe('ida y vuelta', () => {
     const [enc, fila] = matriz()
     const v = (t) => fila[enc.indexOf(t)]
     expect(v('Tipo')).toBe('product'); expect(v('SKU Categoria')).toBe('desayunos-67'); expect(v('Tipo de unidad')).toBe('Unidad')
-    expect(v('Precio en PRINCIPAL')).toBe(29); expect(v('Precio en RAPPI')).toBeNull(); expect(v('Impuesto IGV 18')).toBe(1); expect(v('Impuesto RC 13')).toBe(1)
+    expect(v('Precio en PRINCIPAL (PEN)')).toBe(29); expect(v('Precio en RAPPI (PEN)')).toBeNull(); expect(v('Impuesto IGV 18')).toBe(1); expect(v('Impuesto RC 13')).toBe(1)
   })
   it('fila sin cambios se salta; con cambios se importa', () => {
     const m = matriz()
     expect(leerPlantilla(m, ctxImport)).toMatchObject({ productos: [], sinCambios: 1, errores: [] })
-    m[1][m[0].indexOf('Precio en PRINCIPAL')] = 31
+    m[1][m[0].indexOf('Precio en PRINCIPAL (PEN)')] = 31
     const r = leerPlantilla(m, ctxImport)
     expect(r.sinCambios).toBe(0)
     expect(r.productos[0]).toMatchObject({ fila: 2, id: 'u-1', sku: 'ACAI', clase: 'producto', unidad_codigo: 'NIU', categoria_sku: 'desayunos-67', impuestos: ['IGV 18', 'RC 13'] })
-    expect(r.productos[0].precios).toEqual([{ catalogo: 'RAPPI', moneda: 'PEN', precio: null, precio_comparar: 0 }, { catalogo: 'PRINCIPAL', moneda: 'PEN', precio: 31, precio_comparar: 0 }])
+    expect(r.productos[0].precios).toContainEqual({ catalogo: 'PRINCIPAL', moneda: 'PEN', precio: 31, precio_comparar: 0 })
+    expect(r.productos[0].precios).toContainEqual({ catalogo: 'RAPPI', moneda: 'USD', precio: null, precio_comparar: 0 })
   })
 })
 
