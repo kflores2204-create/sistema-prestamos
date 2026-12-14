@@ -19,6 +19,7 @@ import { ICONO_TIPO } from '../lib/tiposOrden'
 import { nuevaClave } from '../lib/ventas'
 import { mensajeErrorReservas } from '../lib/reservas'
 import { tasasDe, totalesConImpuestos } from '../lib/impuestosVenta'
+import { claveLinea, textoOpciones, evaluarEleccion, alternarOpcion, textoReglas } from '../lib/gruposOpciones'
 import {
   METODOS_POS, metodoPorId, TIPOS_CON_MESA, TIPOS_CON_DELIVERY, pagarPorDefecto, pagoVacio, repartir,
   resumenPagos, validarOrden, armarPayload, puedeFinalizar,
@@ -54,6 +55,8 @@ export default function CrearOrden() {
   const [cliente, setCliente] = useState(null)
   const [contacto, setContacto] = useState({ celular: '', correo: '' })
   const [lineas, setLineas] = useState([])
+  const [gruposDe, setGruposDe] = useState({})
+  const [eligiendo, setEligiendo] = useState(null)
   const [cortesia, setCortesia] = useState(false)
   const [delivery, setDelivery] = useState('')
   const [comprobante, setComprobante] = useState(false)
@@ -82,13 +85,16 @@ export default function CrearOrden() {
   const cargar = useCallback(async () => {
     if (!localId || !empresaId) return
     setCargando(true)
-    const [z, c, o, p, cg, im] = await Promise.all([
+    const [z, c, o, p, cg, im, pg, gr, gi] = await Promise.all([
       supabase.from('zonas_trabajo').select('id, nombre, orden, tipos_orden, caja_id').eq('local_id', localId).eq('activo', true).order('orden').order('nombre'),
       supabase.from('componentes').select('id, zona_id, nombre, tipo, capacidad, orden').eq('local_id', localId).eq('activo', true).order('orden').order('nombre'),
       supabase.from('ordenes_venta').select('id, componente_id, pax, total').eq('local_id', localId).eq('flujo', 'aceptada').neq('estado', 'anulada').not('componente_id', 'is', null),
       supabase.from('productos').select('id, sku, nombre, precio, categoria_id, imagen_url, afecto_igv, igv_id, impuestos').order('orden').eq('empresa_id', empresaId).eq('activo', true).order('nombre'),
       supabase.from('categorias').select('id, nombre, padre_id, activo, orden').eq('empresa_id', empresaId).eq('activo', true),
       supabase.from('impuestos').select('id, tipo, porcentaje, monto, predeterminado, activo').eq('empresa_id', empresaId),
+      supabase.from('producto_grupos').select('producto_id, grupo_id, orden').eq('empresa_id', empresaId).order('orden'),
+      supabase.from('grupos_opciones').select('id, nombre, descripcion, minimo, maximo, max_por_opcion').eq('empresa_id', empresaId).eq('activo', true),
+      supabase.from('grupo_opcion_items').select('id, grupo_id, producto_id, nombre, precio, orden, productos(nombre, precio, activo)').eq('empresa_id', empresaId).eq('activo', true).order('orden'),
     ])
     setCargando(false)
     const err = z.error || c.error || o.error || p.error
@@ -96,6 +102,7 @@ export default function CrearOrden() {
     setErrorCarga('')
     setZonas(z.data); setMesas(c.data); setProductos(p.data.map((x) => ({ ...x, tasas: tasasDe(x, im.data || []) }))); setCategorias(cg.data || [])
     setOcupadas(Object.fromEntries(o.data.map((x) => [x.componente_id, x])))
+    setGruposDe(armarGruposPorProducto(pg.data || [], gr.data || [], gi.data || []))
   }, [localId, empresaId])
   useEffect(() => { cargar() }, [cargar])
   useEffect(() => {
@@ -146,9 +153,16 @@ export default function CrearOrden() {
     return !cat || raizDe[p.categoria_id] === cat
   })
   const cantidadDe = (id) => lineas.filter((l) => l.id === id).reduce((a, l) => a + l.cantidad, 0)
-  const agregar = (p) => setLineas((ls) => ls.some((l) => l.id === p.id) ? ls.map((l) => l.id === p.id ? { ...l, cantidad: l.cantidad + 1 } : l) : [...ls, { ...p, cantidad: 1, comentario: '' }])
-  const cambiarCantidad = (id, d) => setLineas((ls) => ls.flatMap((l) => (l.id !== id ? [l] : l.cantidad + d <= 0 ? [] : [{ ...l, cantidad: l.cantidad + d }])))
-  const ponerComentario = (id, comentario) => setLineas((ls) => ls.map((l) => (l.id === id ? { ...l, comentario } : l)))
+  // Productos con toppings o modificadores abren la elección; la misma combinación se junta en una línea
+  const sumarLinea = (p, opciones = [], extra = 0, cantidad = 1) => {
+    const linea = claveLinea(p.id, opciones)
+    setLineas((ls) => ls.some((l) => l.linea === linea)
+      ? ls.map((l) => (l.linea === linea ? { ...l, cantidad: l.cantidad + cantidad } : l))
+      : [...ls, { ...p, linea, opciones, precio: Math.round((Number(p.precio) + extra) * 100) / 100, precioBase: Number(p.precio), cantidad, comentario: '' }])
+  }
+  const agregar = (p) => (gruposDe[p.id]?.length ? setEligiendo(p) : sumarLinea(p))
+  const cambiarCantidad = (linea, d) => setLineas((ls) => ls.flatMap((l) => (l.linea !== linea ? [l] : l.cantidad + d <= 0 ? [] : [{ ...l, cantidad: l.cantidad + d }])))
+  const ponerComentario = (linea, comentario) => setLineas((ls) => ls.map((l) => (l.linea === linea ? { ...l, comentario } : l)))
   function alternarFavorito(e, id) {
     e.stopPropagation()
     const nuevos = favoritos.includes(id) ? favoritos.filter((x) => x !== id) : [...favoritos, id]
@@ -309,7 +323,7 @@ export default function CrearOrden() {
                   <span>Total <em><Lock size={10} /> {totales.unidades}</em></span>
                   <button className="ip-vaciar" onClick={() => setLineas([])}><Trash2 size={13} /> Vaciar canasta</button>
                 </div>
-                {lineas.map((l) => <LineaPedido key={l.id} l={l} onCantidad={cambiarCantidad} onComentario={ponerComentario} />)}
+                {lineas.map((l) => <LineaPedido key={l.linea} l={l} onCantidad={cambiarCantidad} onComentario={ponerComentario} />)}
               </div>
             )}
             <div className="ip-cupon">
@@ -378,6 +392,8 @@ export default function CrearOrden() {
         </footer>
       </aside>
 
+      {eligiendo && <OpcionesModal producto={eligiendo} grupos={gruposDe[eligiendo.id] || []} onClose={() => setEligiendo(null)}
+        onAgregar={(ops, extra, n) => { sumarLinea(eligiendo, ops, extra, n); setEligiendo(null) }} />}
       {mesaAbierta && conMesa && (
         <MesaModal zonas={spots} mesas={mesas} ocupadas={ocupadas} zona={zona} mesa={mesa} pax={pax}
           onClose={() => setMesaAbierta(false)}
@@ -403,15 +419,83 @@ function LineaPedido({ l, onCantidad, onComentario }) {
     <div className="ip-linea">
       <div className="ip-linea-top">
         <span className="ip-linea-img">{l.imagen_url ? <img src={l.imagen_url} alt="" /> : l.nombre.slice(0, 2).toUpperCase()}</span>
-        <span className="ip-linea-info"><strong>{l.nombre}</strong><span>{soles(l.precio * l.cantidad)}</span></span>
+        <span className="ip-linea-info"><strong>{l.nombre}</strong>{l.opciones?.length > 0 && <small className="ip-linea-opciones">{textoOpciones(l.opciones)}</small>}<span>{soles(l.precio * l.cantidad)}</span></span>
         <button className="ip-linea-chevron" aria-label={abierto ? 'Ocultar detalle' : 'Ver detalle'} onClick={() => setAbierto(!abierto)}>{abierto ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
       </div>
-      {abierto && <p className="ip-linea-detalle">{l.sku} · {soles(l.precio)} c/u</p>}
-      <input className="ip-linea-comentario" placeholder="Agrega algún comentario" maxLength={200} value={l.comentario} onChange={(e) => onComentario(l.id, e.target.value)} aria-label={`Comentario para ${l.nombre}`} />
+      {abierto && <p className="ip-linea-detalle">{l.sku} · {soles(l.precio)} c/u{l.opciones?.length > 0 && ` (producto ${soles(l.precioBase)} + opciones ${soles(l.precio - l.precioBase)})`}</p>}
+      <input className="ip-linea-comentario" placeholder="Agrega algún comentario" maxLength={200} value={l.comentario} onChange={(e) => onComentario(l.linea, e.target.value)} aria-label={`Comentario para ${l.nombre}`} />
       <div className="ip-linea-acciones">
-        <button className="ip-circulo borrar" aria-label={l.cantidad === 1 ? `Quitar ${l.nombre}` : `Uno menos de ${l.nombre}`} onClick={() => onCantidad(l.id, -1)}>{l.cantidad === 1 ? <Trash2 size={13} /> : <Minus size={13} />}</button>
+        <button className="ip-circulo borrar" aria-label={l.cantidad === 1 ? `Quitar ${l.nombre}` : `Uno menos de ${l.nombre}`} onClick={() => onCantidad(l.linea, -1)}>{l.cantidad === 1 ? <Trash2 size={13} /> : <Minus size={13} />}</button>
         <span>{l.cantidad} U</span>
-        <button className="ip-circulo sumar" aria-label={`Uno más de ${l.nombre}`} onClick={() => onCantidad(l.id, 1)}><Plus size={13} /></button>
+        <button className="ip-circulo sumar" aria-label={`Uno más de ${l.nombre}`} onClick={() => onCantidad(l.linea, 1)}><Plus size={13} /></button>
+      </div>
+    </div>
+  )
+}
+
+/** { producto_id: [grupo con opciones { id, nombre, precio }] } para Crear orden. */
+export function armarGruposPorProducto(asignaciones, grupos, items) {
+  const porGrupo = Object.fromEntries(grupos.map((g) => [g.id, {
+    ...g, opciones: items.filter((o) => o.grupo_id === g.id && (!o.producto_id || o.productos?.activo !== false))
+      .map((o) => ({ id: o.id, nombre: o.nombre || o.productos?.nombre || 'Opción', precio: Number(o.precio ?? o.productos?.precio ?? 0) })),
+  }]))
+  const out = {}
+  for (const a of asignaciones) if (porGrupo[a.grupo_id]?.opciones.length) (out[a.producto_id] ||= []).push(porGrupo[a.grupo_id])
+  return out
+}
+
+// Elección de toppings y modificadores al agregar un producto
+function OpcionesModal({ producto, grupos, onClose, onAgregar }) {
+  const [e, setE] = useState({})
+  const [cant, setCant] = useState(1)
+  const [intento, setIntento] = useState(false)
+  const r = evaluarEleccion(grupos, e)
+  const unitario = Number(producto.precio) + r.extra
+  const faltan = Object.keys(r.errores).length > 0
+  return (
+    <div className="ip-modal-fondo" onClick={onClose}>
+      <div className="idpos ip-modal ip-modal-opciones" role="dialog" aria-modal="true" aria-label={producto.nombre} onClick={(ev) => ev.stopPropagation()}>
+        <header><h3>{producto.nombre}</h3><button className="ip-x" aria-label="Cerrar" onClick={onClose}><X size={16} /></button></header>
+        <div className="ip-opciones-cuerpo">
+          {grupos.map((g) => {
+            const unica = g.maximo === 1 && g.max_por_opcion === 1
+            return (
+              <section key={g.id} className={`ip-grupo ${intento && r.errores[g.id] ? 'con-error' : ''}`} aria-label={g.nombre}>
+                <div className="ip-grupo-cab"><strong>{g.nombre}</strong><span className={g.minimo > 0 ? 'ip-obligatorio' : 'ip-opcional'}>{textoReglas(g)}</span></div>
+                {g.descripcion && <small className="ip-grupo-desc">{g.descripcion}</small>}
+                {intento && r.errores[g.id] && <small className="ip-grupo-error" role="alert">{r.errores[g.id]}</small>}
+                {g.opciones.map((o) => {
+                  const n = e[o.id] || 0
+                  return (
+                    <div key={o.id} className={`ip-opcion ${n ? 'elegida' : ''}`}>
+                      <button className="ip-opcion-principal" role={unica ? 'radio' : 'checkbox'} aria-checked={n > 0} onClick={() => setE(alternarOpcion(g, e, o.id))}>
+                        <span className={unica ? 'ip-radio' : 'ip-check-caja'} />
+                        <span className="ip-opcion-nombre">{o.nombre}</span>
+                        <span className="ip-opcion-precio">{o.precio > 0 ? `+ ${soles(o.precio)}` : ''}</span>
+                      </button>
+                      {g.max_por_opcion > 1 && n > 0 && (
+                        <span className="ip-stepper ip-opcion-cant">
+                          <button className="menos" aria-label={`Uno menos de ${o.nombre}`} onClick={() => setE(alternarOpcion(g, e, o.id, -1))}><Minus size={12} /></button>
+                          <strong>{n}</strong>
+                          <button className="mas" aria-label={`Uno más de ${o.nombre}`} onClick={() => setE(alternarOpcion(g, e, o.id))}><Plus size={12} /></button>
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
+              </section>
+            )
+          })}
+        </div>
+        <footer>
+          <div className="ip-stepper"><span>Cantidad</span>
+            <button className="menos" aria-label="Uno menos" onClick={() => setCant(Math.max(1, cant - 1))}><Minus size={12} /></button>
+            <strong>{cant}</strong>
+            <button className="mas" aria-label="Uno más" onClick={() => setCant(Math.min(99, cant + 1))}><Plus size={12} /></button>
+          </div>
+          <button className="ip-boton" onClick={() => { if (faltan) return setIntento(true); onAgregar(r.opciones, r.extra, cant) }}>
+            Agregar {soles(unitario * cant)}</button>
+        </footer>
       </div>
     </div>
   )

@@ -2,7 +2,7 @@
 // Descartar y Guardar arriba. Pasos disponibles: General (con opciones avanzadas) y Precio por catálogo.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ImagePlus, X, Minus, Plus, ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
+import { ArrowLeft, ImagePlus, X, Minus, Plus, ChevronDown, ChevronUp, Trash2, Pencil } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useEmpresa } from '../lib/EmpresaContext'
 import { Interruptor } from './config/comun'
@@ -11,9 +11,14 @@ import { skuSugerido } from '../lib/ventas'
 import { ubicacion } from '../lib/catalogoVentas'
 import { impuestosPorDefecto, tasasDe, desgloseLinea } from '../lib/impuestosVenta'
 import { valorImpuesto } from '../lib/configuracion'
+import Modal from '../components/Modal'
+import FormGrupoOpciones from '../components/FormGrupoOpciones'
+import { TIPOS_GRUPO, textoReglas, nombreOpcion, precioOpcion } from '../lib/gruposOpciones'
 import { CLASES, LIMITES, DETRACCIONES, validarEditor, filaProducto, precioFinal, OPCIONES_CREAR } from '../lib/productosIdpos'
 
-const PASOS = [['general', 'General'], ['precio', 'Precio']]
+const PASOS = [['general', 'General'], ['precio', 'Precio'], ['toppings', 'Toppings', 'topping'], ['modificadores', 'Modificadores', 'modificador']]
+// Toppings y combos no llevan grupos de opciones
+const pasosDe = (f) => PASOS.filter(([, , g]) => !g || !['topping', 'combo'].includes(f.clase))
 const MAX_IMAGEN = 8 * 1024 * 1024
 
 const VACIO = {
@@ -40,7 +45,7 @@ export default function ProductoEditor() {
     if (!empresaActual) return
     const e = empresaActual.id
     ;(async () => {
-      const [c, i, u, k, s, p, pr] = await Promise.all([
+      const [c, i, u, k, s, p, pr, gr, go, pg, tp] = await Promise.all([
         supabase.from('categorias').select('*').eq('empresa_id', e),
         supabase.from('impuestos').select('*').eq('empresa_id', e).order('orden'),
         supabase.from('empresa_unidades').select('codigo, activa, unidades_medida(nombre, simbolo, orden)').eq('empresa_id', e),
@@ -48,12 +53,17 @@ export default function ProductoEditor() {
         supabase.from('codigos_producto_sunat').select('*').order('descripcion'),
         id ? supabase.from('productos').select('*').eq('id', id).maybeSingle() : Promise.resolve({ data: null }),
         id ? supabase.from('producto_precios').select('*').eq('producto_id', id) : Promise.resolve({ data: [] }),
+        supabase.from('grupos_opciones').select('*').eq('empresa_id', e).in('tipo', ['topping', 'modificador']).order('nombre'),
+        supabase.from('grupo_opcion_items').select('*').eq('empresa_id', e).order('orden'),
+        id ? supabase.from('producto_grupos').select('grupo_id, orden').eq('producto_id', id).order('orden') : Promise.resolve({ data: [] }),
+        supabase.from('productos').select('id, nombre, sku, precio').eq('empresa_id', e).eq('clase', 'topping').is('eliminado_en', null).order('nombre'),
       ])
       const err = c.error || i.error || k.error || p.error
       if (err) { setAviso(mensajeErrorReservas(err, 'cargar el producto')); setCtx({ cats: [], impuestos: [], unidades: [], catalogos: [], sunat: [] }); return }
       if (id && !p.data) { setAviso('No encontramos este producto.'); setCtx({ cats: [], impuestos: [], unidades: [], catalogos: [], sunat: [] }); return }
       const unidades = (u.data || []).map((x) => ({ codigo: x.codigo, activa: x.activa, ...x.unidades_medida })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-      const nuevo = { cats: c.data, impuestos: i.data, unidades, catalogos: k.data, sunat: s.data || [] }
+      const grupos = (gr.data || []).map((g) => ({ ...g, opciones: (go.data || []).filter((o) => o.grupo_id === g.id) }))
+      const nuevo = { cats: c.data, impuestos: i.data, unidades, catalogos: k.data, sunat: s.data || [], grupos, toppings: tp.data || [] }
       setCtx(nuevo)
       const prod = p.data
       const precios = k.data.filter((x) => x.activo || pr.data.some((y) => y.catalogo_id === x.id)).map((cat, n) => {
@@ -72,6 +82,8 @@ export default function ProductoEditor() {
         base = { ...VACIO, tipo, clase: tipo === 'combo' ? 'combo' : 'producto', impuestos: impuestosPorDefecto(i.data || []), precios }
       }
       base.impuestosPorDefecto = impuestosPorDefecto(i.data || [])
+      const asignados = (pg.data || []).map((x) => grupos.find((g) => g.id === x.grupo_id)).filter(Boolean)
+      base.grupos = { topping: asignados.filter((g) => g.tipo === 'topping').map((g) => g.id), modificador: asignados.filter((g) => g.tipo === 'modificador').map((g) => g.id) }
       inicial.current = JSON.stringify(base)
       setF(base)
     })()
@@ -105,8 +117,16 @@ export default function ProductoEditor() {
       precio: Number(x.precio) || 0, descuento: Number(x.descuento) || 0, activo: x.activo,
     }))
     const rp = await supabase.from('producto_precios').upsert(precios, { onConflict: 'producto_id,catalogo_id,moneda' })
+    if (rp.error) { setOcupado(false); return setAviso(mensajeErrorReservas(rp.error, 'guardar los precios')) }
+    const original = JSON.parse(inicial.current).grupos
+    for (const t of ['topping', 'modificador']) {
+      const lista = ['topping', 'combo'].includes(f.clase) ? [] : f.grupos[t]
+      if (JSON.stringify(lista) === JSON.stringify(original[t]) && f.id) continue
+      if (!lista.length && !original[t].length) continue
+      const rg = await supabase.rpc('asignar_grupos_producto', { p_producto: productoId, p_tipo: t, p_grupos: lista })
+      if (rg.error) { setOcupado(false); setPaso(t === 'topping' ? 'toppings' : 'modificadores'); return setAviso(mensajeErrorReservas(rg.error, 'guardar los grupos')) }
+    }
     setOcupado(false)
-    if (rp.error) return setAviso(mensajeErrorReservas(rp.error, 'guardar los precios'))
     navegar('/ventas/productos', { replace: true })
   }
 
@@ -124,7 +144,7 @@ export default function ProductoEditor() {
       {aviso && <div className="aviso-error" role="alert">{aviso}</div>}
       <div className="prod-editor-cuerpo">
         <nav className="prod-pasos" aria-label="Pasos">
-          {PASOS.map(([pid, n], i) => (
+          {pasosDe(f).map(([pid, n], i) => (
             <button key={pid} className={paso === pid ? 'activo' : ''} aria-current={paso === pid ? 'step' : undefined} onClick={() => setPaso(pid)}>
               <span className="prod-paso-num">{i + 1}</span>{n}</button>
           ))}
@@ -132,13 +152,95 @@ export default function ProductoEditor() {
         <div className="prod-editor-contenido">
           {paso === 'general' && <PasoGeneral f={f} set={set} setF={setF} ctx={ctx} raices={raices} subsDe={subsDe} avanzadas={avanzadas} setAvanzadas={setAvanzadas} empresaId={empresaActual.id} setAviso={setAviso} />}
           {paso === 'precio' && <PasoPrecio f={f} setF={setF} ctx={ctx} />}
-          <div className="prod-editor-navegacion">
-            {paso !== 'general' && <button className="btn secondary" onClick={() => setPaso('general')}>Anterior</button>}
-            {paso === 'general' && <button className="btn secondary" onClick={() => setPaso('precio')}>Siguiente</button>}
-          </div>
+          {(paso === 'toppings' || paso === 'modificadores') && pasosDe(f).some(([x]) => x === paso) && <PasoGrupos tipo={paso === 'toppings' ? 'topping' : 'modificador'} f={f} setF={setF} ctx={ctx} setCtx={setCtx} empresaId={empresaActual.id} />}
+          <NavegacionPasos pasos={pasosDe(f)} paso={paso} setPaso={setPaso} />
         </div>
       </div>
     </div>
+  )
+}
+
+function NavegacionPasos({ pasos, paso, setPaso }) {
+  const i = Math.max(0, pasos.findIndex(([p]) => p === paso))
+  return (
+    <div className="prod-editor-navegacion">
+      {i > 0 && <button className="btn secondary" onClick={() => setPaso(pasos[i - 1][0])}>Anterior</button>}
+      {i < pasos.length - 1 && <button className="btn secondary" onClick={() => setPaso(pasos[i + 1][0])}>Siguiente</button>}
+    </div>
+  )
+}
+
+function PasoGrupos({ tipo, f, setF, ctx, setCtx, empresaId }) {
+  const t = TIPOS_GRUPO[tipo]
+  const [form, setForm] = useState(null)
+  const [usar, setUsar] = useState(false)
+  const ids = f.grupos[tipo]
+  const grupo = (gid) => ctx.grupos.find((g) => g.id === gid)
+  const poner = (lista) => setF((x) => ({ ...x, grupos: { ...x.grupos, [tipo]: lista } }))
+  const mover = (i, d) => { const a = [...ids]; [a[i], a[i + d]] = [a[i + d], a[i]]; poner(a) }
+  async function recargarGrupo(gid, agregar) {
+    const [g, o] = await Promise.all([
+      supabase.from('grupos_opciones').select('*').eq('id', gid).single(),
+      supabase.from('grupo_opcion_items').select('*').eq('grupo_id', gid).order('orden'),
+    ])
+    if (g.data) setCtx((c) => ({ ...c, grupos: [...c.grupos.filter((x) => x.id !== gid), { ...g.data, opciones: o.data || [] }] }))
+    if (agregar && !ids.includes(gid)) poner([...ids, gid])
+  }
+  return (
+    <section className="prod-seccion">
+      <h3>{tipo === 'topping' ? 'Toppings' : 'Modificadores'} <small className="cfg-tenue">(opcional)</small></h3>
+      <p className="pagina-sub">{tipo === 'topping' ? 'Grupos de opciones que se agregan al producto, como ingredientes o adiciones.' : 'Grupos de opciones que alteran la composición del plato.'}</p>
+      {!ids.length && <p className="cfg-tenue">Este producto no tiene {tipo === 'topping' ? 'toppings' : 'modificadores'}.</p>}
+      <div className="grupo-asignados">
+        {ids.map((gid, i) => {
+          const g = grupo(gid)
+          if (!g) return null
+          return (
+            <div key={gid} className="grupo-asignado">
+              <span className="grupo-orden">
+                <button type="button" className="icono-boton" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)}><ChevronUp size={14} /></button>
+                <button type="button" className="icono-boton" aria-label="Bajar" disabled={i === ids.length - 1} onClick={() => mover(i, 1)}><ChevronDown size={14} /></button>
+              </span>
+              <span className="grupo-asignado-info">
+                <strong>{g.nombre}{!g.activo && <span className="chip-mini">inactivo</span>}</strong>
+                <small>{textoReglas(g)} · {g.opciones.map((o) => `${nombreOpcion(o, ctx.toppings)} ${formatearSoles(precioOpcion(o, ctx.toppings))}`).join(', ')}</small>
+              </span>
+              <button type="button" className="icono-boton" aria-label={`Editar ${g.nombre}`} onClick={() => setForm(g)}><Pencil size={15} /></button>
+              <button type="button" className="icono-boton" aria-label={`Quitar ${g.nombre}`} onClick={() => poner(ids.filter((x) => x !== gid))}><X size={15} /></button>
+            </div>
+          )
+        })}
+      </div>
+      <div className="cfg-acciones grupo-botones">
+        <button type="button" className="btn secondary" onClick={() => setForm({})}><Plus size={15} /> Agrega un {t.singular}</button>
+        <button type="button" className="btn secondary" onClick={() => setUsar(true)} disabled={!ctx.grupos.some((g) => g.tipo === tipo && !ids.includes(g.id))}>Usar grupos de otros productos</button>
+      </div>
+      {form && <FormGrupoOpciones tipo={tipo} empresaId={empresaId} grupo={form.id ? form : null} toppings={ctx.toppings}
+        onClose={() => setForm(null)} onGuardado={(gid) => { setForm(null); recargarGrupo(gid, !form.id) }} />}
+      {usar && <UsarGrupos tipo={tipo} grupos={ctx.grupos.filter((g) => g.tipo === tipo && !ids.includes(g.id))} toppings={ctx.toppings}
+        onClose={() => setUsar(false)} onElegir={(sel) => { poner([...ids, ...sel]); setUsar(false) }} />}
+    </section>
+  )
+}
+
+function UsarGrupos({ tipo, grupos, toppings, onClose, onElegir }) {
+  const [sel, setSel] = useState([])
+  const [q, setQ] = useState('')
+  const lista = grupos.filter((g) => !q.trim() || g.nombre.toLowerCase().includes(q.trim().toLowerCase()))
+  return (
+    <Modal title={`Usar ${TIPOS_GRUPO[tipo].titulo.toLowerCase()} existentes`} onClose={onClose} width={520}>
+      <input className="input" placeholder="Busca un grupo" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar grupo" />
+      <div className="grupo-usar">
+        {lista.map((g) => (
+          <label key={g.id} className="reservas-check grupo-usar-item"><input type="checkbox" checked={sel.includes(g.id)}
+            onChange={(e) => setSel(e.target.checked ? [...sel, g.id] : sel.filter((x) => x !== g.id))} />
+            <span><strong>{g.nombre}</strong><small>{textoReglas(g)} · {g.opciones.map((o) => nombreOpcion(o, toppings)).join(', ')}</small></span></label>
+        ))}
+        {!lista.length && <p className="cfg-tenue">No hay grupos que coincidan.</p>}
+      </div>
+      <div className="cfg-acciones"><button className="btn secondary" onClick={onClose}>Cancelar</button>
+        <button className="btn" disabled={!sel.length} onClick={() => onElegir(sel)}>Agregar {sel.length || ''}</button></div>
+    </Modal>
   )
 }
 

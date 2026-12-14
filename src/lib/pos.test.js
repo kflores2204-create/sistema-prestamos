@@ -43,7 +43,7 @@ describe('orden', () => {
     const p = armarPayload(base)
     expect(p.pagos).toEqual([])
     expect(p.monto_delivery).toBe(0)
-    expect(p.items[0]).toEqual({ producto_id: 'p1', cantidad: 2, comentario: 'termino medio' })
+    expect(p.items[0]).toEqual({ producto_id: 'p1', cantidad: 2, comentario: 'termino medio', opciones: [] })
     const d = armarPayload({ ...base, tipo: 'delivery_express', cortesia: false, total: 97, pagos: [{ ...pagoVacio(97), metodo: 'tarjeta_izipay', referencia: '1', ultimos4: '4321' }] })
     expect(d.monto_delivery).toBe(7)
     expect(d.pagos[0]).toMatchObject({ medio: 'tarjeta', metodo: 'izipay', monto: 97, ultimos4: '4321', recibido: null })

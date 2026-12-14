@@ -1618,3 +1618,49 @@ td > .cat-desc { margin-left: 0; }
   .prod-filtros > select { flex: 1 1 45%; }
   .prod-editor-cabecera .btn.secondary { display: none; }
 }
+
+/* Grupos de toppings y modificadores (0021) */
+.grupo-form { display: flex; flex-direction: column; gap: 12px; }
+.grupo-form h4 { margin: 6px 0 0; color: var(--ink); }
+.grupo-opciones, .grupo-asignados { display: flex; flex-direction: column; gap: 8px; }
+.grupo-opcion, .grupo-asignado { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: var(--card); }
+.grupo-opcion > .input { flex: 1; min-width: 0; }
+.grupo-opcion-nombre, .grupo-asignado-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.grupo-opcion-nombre small, .grupo-asignado-info small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.grupo-asignado-info strong { display: inline-flex; gap: 6px; align-items: center; }
+.grupo-orden { display: flex; flex-direction: column; }
+.grupo-orden .icono-boton { width: 22px; height: 18px; padding: 0; }
+.grupo-precio { width: 110px; flex: none; display: flex; align-items: center; height: 38px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); overflow: hidden; }
+.grupo-precio:focus-within { border-color: var(--accent-solid); }
+.grupo-precio > span { padding: 0 8px; color: var(--muted); font-size: 12px; background: var(--surface-2); align-self: stretch; display: grid; place-items: center; border-right: 1px solid var(--border); }
+.grupo-precio input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; padding: 0 8px; outline: none; }
+.grupo-desc { display: block; font-size: 12px; }
+.grupo-resumen { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.grupo-botones { justify-content: flex-start; flex-wrap: wrap; }
+.grupo-usar { display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow-y: auto; margin: 10px 0; }
+.grupo-usar-item { align-items: flex-start; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.grupo-usar-item > span { display: flex; flex-direction: column; gap: 2px; }
+.grupo-usar-item small { color: var(--muted); font-size: 12px; }
+
+/* Crear orden: elección de toppings y modificadores */
+.ip-modal-opciones { max-width: 520px; display: flex; flex-direction: column; }
+.ip-opciones-cuerpo { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.ip-grupo { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--ip-borde); border-radius: 8px; padding: 10px 12px; }
+.ip-grupo.con-error { border-color: var(--red); }
+.ip-grupo-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ip-grupo-cab strong { font-size: 14px; color: var(--ip-texto); }
+.ip-obligatorio, .ip-opcional { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.ip-obligatorio { background: var(--red-bg); color: var(--red); }
+.ip-opcional { background: var(--ip-gris); color: var(--ip-tenue); }
+.ip-grupo-desc { color: var(--ip-tenue); font-size: 12px; }
+.ip-grupo-error { color: var(--red); font-size: 12px; font-weight: 600; }
+.ip-opcion { display: flex; align-items: center; gap: 8px; border-radius: 6px; }
+.ip-opcion.elegida { background: color-mix(in srgb, var(--ip) 10%, transparent); }
+.ip-opcion-principal { flex: 1; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 8px 6px; font: inherit; font-size: 13px; color: var(--ip-texto); cursor: pointer; text-align: left; }
+.ip-opcion-nombre { flex: 1; }
+.ip-opcion-precio { color: var(--ip-tenue); font-size: 12px; }
+.ip-check-caja { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--border-strong); flex: none; }
+.ip-opcion.elegida .ip-radio { border: 4.5px solid var(--ip); }
+.ip-opcion.elegida .ip-check-caja { background: var(--ip); border-color: var(--ip); box-shadow: inset 0 0 0 2px var(--ip-card); }
+.ip-opcion-cant { margin-right: 4px; }
+.ip-linea-opciones { display: block; color: var(--ip-tenue); font-size: 11px; line-height: 1.3; }

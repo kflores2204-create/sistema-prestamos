@@ -88,7 +88,10 @@ export function armarPayload(s) {
     pax: Number(s.pax) || 1,
     nota: s.nota?.trim() || null,
     cliente_id: s.cliente?.id || null,
-    items: s.lineas.map((l) => ({ producto_id: l.id, cantidad: Number(l.cantidad), comentario: l.comentario?.trim() || null })),
+    items: s.lineas.map((l) => ({
+      producto_id: l.id, cantidad: Number(l.cantidad), comentario: l.comentario?.trim() || null,
+      opciones: (l.opciones || []).map((o) => ({ opcion_id: o.opcion_id, cantidad: o.cantidad })),
+    })),
     cortesia: !!s.cortesia,
     monto_delivery: TIPOS_CON_DELIVERY.includes(s.tipo) ? Math.max(0, Number(s.delivery) || 0) : 0,
     emitir_comprobante: !!s.comprobante,
