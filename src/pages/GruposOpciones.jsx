@@ -2,12 +2,13 @@
 // número de opciones y de productos asociados. Al entrar a un grupo se ven sus opciones y sus productos.
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, Navigate } from 'react-router-dom'
-import { ArrowLeft, Plus, Search, MoreHorizontal, Pencil, Trash2, Power } from 'lucide-react'
+import { ArrowLeft, Plus, Search, MoreHorizontal, Pencil, Trash2, Power, FileSpreadsheet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useEmpresa } from '../lib/EmpresaContext'
 import Modal from '../components/Modal'
 import Desplegable from '../components/Desplegable'
 import FormGrupoOpciones from '../components/FormGrupoOpciones'
+import ExcelGrupos from '../components/ExcelGrupos'
 import { mensajeErrorReservas } from '../lib/reservas'
 import { TIPOS_GRUPO, tipoDeRuta, reglasCortas, productosAsociados } from '../lib/gruposOpciones'
 
@@ -51,6 +52,8 @@ export default function GruposOpciones() {
   const [borrar, setBorrar] = useState(null)
   const [buscar, setBuscar] = useState('')
   const [aviso, setAviso] = useState('')
+  const [excel, setExcel] = useState(false)
+  const [ok, setOk] = useState('')
   if (!tipo) return <Navigate to="/ventas/productos" replace />
   const t = TIPOS_GRUPO[tipo]
   const q = buscar.trim().toLowerCase()
@@ -72,9 +75,13 @@ export default function GruposOpciones() {
     <div className="prod-pagina">
       <div className="pagina-cabecera">
         <div><Link to="/ventas/productos" className="enlace-volver"><ArrowLeft size={15} /> Productos</Link><h2>{t.titulo}</h2></div>
-        <button className="btn" onClick={() => setForm({})}><Plus size={16} /> Agregar</button>
+        <span className="cfg-acciones">
+          <button className="btn secondary" onClick={() => setExcel(true)}><FileSpreadsheet size={15} /> Carga masiva</button>
+          <button className="btn" onClick={() => setForm({})}><Plus size={16} /> Agregar</button>
+        </span>
       </div>
       {(error || aviso) && <div className="aviso-error" role="alert">{error || aviso}</div>}
+      {ok && <div className="aviso-ok" role="status">{ok}</div>}
       <div className="prod-filtros"><div className="search-box grupo-buscar"><Search size={16} aria-hidden="true" />
         <input className="input" placeholder={`Buscar por ${t.singular} y productos`} value={buscar} onChange={(e) => setBuscar(e.target.value)} aria-label="Buscar" /></div></div>
       {datos === null ? <p className="pagina-sub">Cargando…</p> : !lista.length ? (
@@ -105,6 +112,7 @@ export default function GruposOpciones() {
       )}
       {form && <FormGrupoOpciones tipo={tipo} empresaId={empresaActual.id} grupo={form.id ? form : null}
         onClose={() => setForm(null)} onGuardado={(id) => { const nuevo = !form.id; setForm(null); if (nuevo) navegar(`/ventas/productos/grupos/${t.ruta}/${id}`); else cargar() }} />}
+      {excel && <ExcelGrupos empresa={empresaActual} onClose={() => setExcel(false)} onImportado={(m) => { setExcel(false); setOk(m); setTimeout(() => setOk(''), 4000); cargar() }} />}
       {borrar && (
         <Modal title="Eliminar grupo" onClose={() => setBorrar(null)}>
           <p>¿Eliminar <strong>{borrar.nombre}</strong>?{borrar.asociados.length > 0 && ` Se quitará de ${borrar.asociados.length} producto(s).`} Las órdenes ya vendidas conservan lo elegido.</p>
