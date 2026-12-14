@@ -93,12 +93,12 @@ export default function HistorialProductos() {
                     <tr>
                       <td>{expandible && <button className="icono-boton" aria-expanded={!!abierta} aria-label="Ver cambios" onClick={() => setAbiertas({ ...abiertas, [r.id]: !abierta })}>
                         {abierta ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button>}</td>
-                      <td>{fecha(r.creado_en)}</td>
-                      <td><span className="prod-celda"><span className="prod-mini">{img ? <img src={img} alt="" /> : (p?.nombre || '?').slice(0, 2).toUpperCase()}</span>
+                      <td data-label="Fecha">{fecha(r.creado_en)}</td>
+                      <td data-label="Producto"><span className="prod-celda"><span className="prod-mini">{img ? <img src={img} alt="" /> : (p?.nombre || '?').slice(0, 2).toUpperCase()}</span>
                         <span><small><code>{p?.sku || '—'}</code></small><strong>{p?.nombre || 'Producto eliminado'}</strong></span></span></td>
-                      <td>{TIPOS_EDICION[r.tipo]}</td>
-                      <td>{r.tipo === 'creado' ? '—' : r.campos.map(nombreCampo).join(', ')}</td>
-                      <td>{r.usuario_nombre || '—'}</td>
+                      <td data-label="Tipo de edición">{TIPOS_EDICION[r.tipo]}</td>
+                      <td data-label="Detalle">{r.tipo === 'creado' ? '—' : r.campos.map(nombreCampo).join(', ')}</td>
+                      <td data-label="Usuario">{r.usuario_nombre || '—'}</td>
                     </tr>
                     {abierta && (
                       <tr className="prod-historial-detalle"><td /><td colSpan={5}>

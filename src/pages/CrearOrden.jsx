@@ -95,6 +95,8 @@ export default function CrearOrden() {
       supabase.from('producto_grupos').select('producto_id, grupo_id, orden').eq('empresa_id', empresaId).order('orden'),
       supabase.from('grupos_opciones').select('id, tipo, nombre, descripcion, minimo, maximo').eq('empresa_id', empresaId).eq('activo', true).neq('tipo', 'producto'),
       supabase.from('grupo_opcion_items').select('id, grupo_id, producto_id, nombre, precio, maximo, orden, productos(nombre, precio, activo)').eq('empresa_id', empresaId).eq('activo', true).order('orden'),
+
+      supabase.from('grupo_categorias').select('grupo_id, categoria_id').eq('empresa_id', empresaId),
     ])
     setCargando(false)
     const err = z.error || c.error || o.error || p.error

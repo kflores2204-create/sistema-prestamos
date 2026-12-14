@@ -117,13 +117,13 @@ export default function Productos() {
                 const img = p.imagenes?.[0] || p.imagen_url
                 return (
                   <tr key={p.id}>
-                    <td><span className="prod-celda"><span className="prod-mini">{img ? <img src={img} alt="" /> : p.nombre.slice(0, 2).toUpperCase()}</span><strong>{p.nombre}</strong></span></td>
-                    <td><code>{p.sku}</code></td>
-                    <td>{u.categoria ? <>{u.categoria.nombre}{u.subcategoria && <> › {u.subcategoria.nombre}</>}</> : '—'}</td>
-                    <td><span className={`prod-tipo prod-tipo-${t.tono}`}>{t.texto}</span></td>
-                    <td><span className="prod-precio">{formatearSoles(precioDe(p))}
+                    <td data-label="Producto"><span className="prod-celda"><span className="prod-mini">{img ? <img src={img} alt="" /> : p.nombre.slice(0, 2).toUpperCase()}</span><strong>{p.nombre}</strong></span></td>
+                    <td data-label="SKU"><code>{p.sku}</code></td>
+                    <td data-label="Categoría">{u.categoria ? <>{u.categoria.nombre}{u.subcategoria && <> › {u.subcategoria.nombre}</>}</> : '—'}</td>
+                    <td data-label="Tipo"><span className={`prod-tipo prod-tipo-${t.tono}`}>{t.texto}</span></td>
+                    <td data-label="Precio"><span className="prod-precio">{formatearSoles(precioDe(p))}
                       <button className="enlace-boton" onClick={() => setVerCatalogos(p)}>Ver catálogos <ChevronRight size={13} /></button></span></td>
-                    <td><Interruptor valor={p.activo} onCambio={(v) => alternar(p, v)} etiqueta={`Activar ${p.nombre}`} /></td>
+                    <td data-label="Activo"><Interruptor valor={p.activo} onCambio={(v) => alternar(p, v)} etiqueta={`Activar ${p.nombre}`} /></td>
                     <td className="cfg-acciones-fila">
                       <button className="icono-boton" aria-label={`Editar ${p.nombre}`} onClick={() => navegar(`/ventas/productos/${p.id}`)}><Pencil size={16} /></button>
                       <button className="icono-boton" aria-label={`Eliminar ${p.nombre}`} onClick={() => setBorrar(p)}><Trash2 size={16} /></button>
