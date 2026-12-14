@@ -2,7 +2,7 @@
 // Descartar y Guardar arriba. Pasos disponibles: General (con opciones avanzadas) y Precio por catálogo.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ImagePlus, X, Minus, Plus, ChevronDown, ChevronUp, Trash2, Pencil } from 'lucide-react'
+import { ArrowLeft, ImagePlus, X, Minus, Plus, ChevronDown, ChevronUp, Trash2, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useEmpresa } from '../lib/EmpresaContext'
 import { Interruptor } from './config/comun'
@@ -13,7 +13,7 @@ import { impuestosPorDefecto, tasasDe, desgloseLinea } from '../lib/impuestosVen
 import { valorImpuesto } from '../lib/configuracion'
 import Modal from '../components/Modal'
 import FormGrupoOpciones from '../components/FormGrupoOpciones'
-import { TIPOS_GRUPO, textoReglas, nombreOpcion, precioOpcion } from '../lib/gruposOpciones'
+import { TIPOS_GRUPO, reglasCortas, nombreOpcion, precioOpcion } from '../lib/gruposOpciones'
 import { CLASES, LIMITES, DETRACCIONES, validarEditor, filaProducto, precioFinal, OPCIONES_CREAR } from '../lib/productosIdpos'
 
 const PASOS = [['general', 'General'], ['precio', 'Precio'], ['toppings', 'Toppings', 'topping'], ['modificadores', 'Modificadores', 'modificador']]
@@ -45,7 +45,7 @@ export default function ProductoEditor() {
     if (!empresaActual) return
     const e = empresaActual.id
     ;(async () => {
-      const [c, i, u, k, s, p, pr, gr, go, pg, tp] = await Promise.all([
+      const [c, i, u, k, s, p, pr, gr, go, pg, tp, gc] = await Promise.all([
         supabase.from('categorias').select('*').eq('empresa_id', e),
         supabase.from('impuestos').select('*').eq('empresa_id', e).order('orden'),
         supabase.from('empresa_unidades').select('codigo, activa, unidades_medida(nombre, simbolo, orden)').eq('empresa_id', e),
@@ -57,13 +57,14 @@ export default function ProductoEditor() {
         supabase.from('grupo_opcion_items').select('*').eq('empresa_id', e).order('orden'),
         id ? supabase.from('producto_grupos').select('grupo_id, orden').eq('producto_id', id).order('orden') : Promise.resolve({ data: [] }),
         supabase.from('productos').select('id, nombre, sku, precio').eq('empresa_id', e).eq('clase', 'topping').is('eliminado_en', null).order('nombre'),
+        supabase.from('grupo_categorias').select('grupo_id, categoria_id').eq('empresa_id', e),
       ])
       const err = c.error || i.error || k.error || p.error
       if (err) { setAviso(mensajeErrorReservas(err, 'cargar el producto')); setCtx({ cats: [], impuestos: [], unidades: [], catalogos: [], sunat: [] }); return }
       if (id && !p.data) { setAviso('No encontramos este producto.'); setCtx({ cats: [], impuestos: [], unidades: [], catalogos: [], sunat: [] }); return }
       const unidades = (u.data || []).map((x) => ({ codigo: x.codigo, activa: x.activa, ...x.unidades_medida })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
       const grupos = (gr.data || []).map((g) => ({ ...g, opciones: (go.data || []).filter((o) => o.grupo_id === g.id) }))
-      const nuevo = { cats: c.data, impuestos: i.data, unidades, catalogos: k.data, sunat: s.data || [], grupos, toppings: tp.data || [] }
+      const nuevo = { cats: c.data, impuestos: i.data, unidades, catalogos: k.data, sunat: s.data || [], grupos, toppings: tp.data || [], grupoCategorias: gc.data || [] }
       setCtx(nuevo)
       const prod = p.data
       const precios = k.data.filter((x) => x.activo || pr.data.some((y) => y.catalogo_id === x.id)).map((cat, n) => {
@@ -178,6 +179,10 @@ function PasoGrupos({ tipo, f, setF, ctx, setCtx, empresaId }) {
   const grupo = (gid) => ctx.grupos.find((g) => g.id === gid)
   const poner = (lista) => setF((x) => ({ ...x, grupos: { ...x.grupos, [tipo]: lista } }))
   const mover = (i, d) => { const a = [...ids]; [a[i], a[i + d]] = [a[i + d], a[i]]; poner(a) }
+  // Grupos que llegan por la categoría o subcategoría del producto
+  const catIds = [f.subcategoria, f.categoria].filter(Boolean)
+  const heredados = (ctx.grupoCategorias || []).filter((x) => catIds.includes(x.categoria_id)).map((x) => ({ g: grupo(x.grupo_id), cat: ctx.cats.find((c) => c.id === x.categoria_id)?.nombre }))
+    .filter((x) => x.g && x.g.tipo === tipo && !ids.includes(x.g.id)).filter((x, i, a) => a.findIndex((y) => y.g.id === x.g.id) === i)
   async function recargarGrupo(gid, agregar) {
     const [g, o] = await Promise.all([
       supabase.from('grupos_opciones').select('*').eq('id', gid).single(),
@@ -190,7 +195,18 @@ function PasoGrupos({ tipo, f, setF, ctx, setCtx, empresaId }) {
     <section className="prod-seccion">
       <h3>{tipo === 'topping' ? 'Toppings' : 'Modificadores'} <small className="cfg-tenue">(opcional)</small></h3>
       <p className="pagina-sub">{tipo === 'topping' ? 'Grupos de opciones que se agregan al producto, como ingredientes o adiciones.' : 'Grupos de opciones que alteran la composición del plato.'}</p>
-      {!ids.length && <p className="cfg-tenue">Este producto no tiene {tipo === 'topping' ? 'toppings' : 'modificadores'}.</p>}
+      {!ids.length && !heredados.length && <p className="cfg-tenue">Este producto no tiene {tipo === 'topping' ? 'toppings' : 'modificadores'}.</p>}
+      {heredados.length > 0 && (
+        <div className="grupo-asignados">
+          {heredados.map(({ g, cat }) => (
+            <div key={g.id} className="grupo-asignado heredado">
+              <span className="grupo-asignado-info"><strong>{g.nombre}</strong>
+                <small>{reglasCortas(g)} · por la categoría {cat} · {g.opciones.length ? g.opciones.map((o) => nombreOpcion(o, ctx.toppings)).join(', ') : 'sin opciones'}</small></span>
+              <a className="icono-boton" href={`/ventas/productos/grupos/${t.ruta}/${g.id}`} target="_blank" rel="noreferrer" aria-label={`Abrir ${g.nombre}`}><ExternalLink size={15} /></a>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="grupo-asignados">
         {ids.map((gid, i) => {
           const g = grupo(gid)
@@ -203,9 +219,9 @@ function PasoGrupos({ tipo, f, setF, ctx, setCtx, empresaId }) {
               </span>
               <span className="grupo-asignado-info">
                 <strong>{g.nombre}{!g.activo && <span className="chip-mini">inactivo</span>}</strong>
-                <small>{textoReglas(g)} · {g.opciones.map((o) => `${nombreOpcion(o, ctx.toppings)} ${formatearSoles(precioOpcion(o, ctx.toppings))}`).join(', ')}</small>
+                <small>{reglasCortas(g)} · {g.opciones.length ? g.opciones.map((o) => `${nombreOpcion(o, ctx.toppings)} ${formatearSoles(precioOpcion(o, ctx.toppings))}`).join(', ') : `sin ${tipo === 'topping' ? 'toppings' : 'modificadores'}: agrégalos en el grupo`}</small>
               </span>
-              <button type="button" className="icono-boton" aria-label={`Editar ${g.nombre}`} onClick={() => setForm(g)}><Pencil size={15} /></button>
+              <a className="icono-boton" href={`/ventas/productos/grupos/${t.ruta}/${g.id}`} target="_blank" rel="noreferrer" aria-label={`Configurar ${g.nombre} en otra pestaña`} title="Configurar el grupo"><ExternalLink size={15} /></a>
               <button type="button" className="icono-boton" aria-label={`Quitar ${g.nombre}`} onClick={() => poner(ids.filter((x) => x !== gid))}><X size={15} /></button>
             </div>
           )
@@ -215,8 +231,8 @@ function PasoGrupos({ tipo, f, setF, ctx, setCtx, empresaId }) {
         <button type="button" className="btn secondary" onClick={() => setForm({})}><Plus size={15} /> Agrega un {t.singular}</button>
         <button type="button" className="btn secondary" onClick={() => setUsar(true)} disabled={!ctx.grupos.some((g) => g.tipo === tipo && !ids.includes(g.id))}>Usar grupos de otros productos</button>
       </div>
-      {form && <FormGrupoOpciones tipo={tipo} empresaId={empresaId} grupo={form.id ? form : null} toppings={ctx.toppings}
-        onClose={() => setForm(null)} onGuardado={(gid) => { setForm(null); recargarGrupo(gid, !form.id) }} />}
+      {form && <FormGrupoOpciones tipo={tipo} empresaId={empresaId} grupo={null}
+        onClose={() => setForm(null)} onGuardado={(gid) => { setForm(null); recargarGrupo(gid, true) }} />}
       {usar && <UsarGrupos tipo={tipo} grupos={ctx.grupos.filter((g) => g.tipo === tipo && !ids.includes(g.id))} toppings={ctx.toppings}
         onClose={() => setUsar(false)} onElegir={(sel) => { poner([...ids, ...sel]); setUsar(false) }} />}
     </section>
@@ -234,7 +250,7 @@ function UsarGrupos({ tipo, grupos, toppings, onClose, onElegir }) {
         {lista.map((g) => (
           <label key={g.id} className="reservas-check grupo-usar-item"><input type="checkbox" checked={sel.includes(g.id)}
             onChange={(e) => setSel(e.target.checked ? [...sel, g.id] : sel.filter((x) => x !== g.id))} />
-            <span><strong>{g.nombre}</strong><small>{textoReglas(g)} · {g.opciones.map((o) => nombreOpcion(o, toppings)).join(', ')}</small></span></label>
+            <span><strong>{g.nombre}</strong><small>{reglasCortas(g)} · {g.opciones.map((o) => nombreOpcion(o, toppings)).join(', ') || 'sin opciones'}</small></span></label>
         ))}
         {!lista.length && <p className="cfg-tenue">No hay grupos que coincidan.</p>}
       </div>

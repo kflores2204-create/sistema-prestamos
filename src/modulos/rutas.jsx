@@ -27,13 +27,14 @@ import Categorias from '../pages/Categorias'
 import ProductoEditor from '../pages/ProductoEditor'
 import HistorialProductos from '../pages/HistorialProductos'
 import GruposOpciones from '../pages/GruposOpciones'
+import GrupoDetalle from '../pages/GrupoDetalle'
 import Cajas from '../pages/Cajas'
 import ReservasConfig from '../pages/ReservasConfig'
 import { todasLasRutas, puedeVer } from './registro'
 
 const VISTAS = {
   Dashboard, Cuentas, Prestamos, NuevoPrestamo, FlujoCaja,
-  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, LocalEstructura, Roles, Canales, Negocios, ConfiguracionGeneral, Agenda, ReservasConfig, OrdenesVenta, Ordenes, CrearOrden, Productos, ProductoEditor, HistorialProductos, GruposOpciones, Categorias, Cajas,
+  Cronograma, Cobros, CuadreCaja, Clientes, Equipo, Locales, LocalEstructura, Roles, Canales, Negocios, ConfiguracionGeneral, Agenda, ReservasConfig, OrdenesVenta, Ordenes, CrearOrden, Productos, ProductoEditor, HistorialProductos, GruposOpciones, GrupoDetalle, Categorias, Cajas,
 }
 
 /**
