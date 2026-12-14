@@ -245,6 +245,7 @@ function UsarGrupos({ tipo, grupos, toppings, onClose, onElegir }) {
   const lista = grupos.filter((g) => !q.trim() || g.nombre.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <Modal title={`Usar ${TIPOS_GRUPO[tipo].titulo.toLowerCase()} existentes`} onClose={onClose} width={520}>
+      <div className="grupo-modal">
       <input className="input" placeholder="Busca un grupo" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar grupo" />
       <div className="grupo-usar">
         {lista.map((g) => (
@@ -254,8 +255,9 @@ function UsarGrupos({ tipo, grupos, toppings, onClose, onElegir }) {
         ))}
         {!lista.length && <p className="cfg-tenue">No hay grupos que coincidan.</p>}
       </div>
-      <div className="cfg-acciones"><button className="btn secondary" onClick={onClose}>Cancelar</button>
+      <div className="grupo-modal-pie"><button className="btn secondary" onClick={onClose}>Cancelar</button>
         <button className="btn" disabled={!sel.length} onClick={() => onElegir(sel)}>Agregar {sel.length || ''}</button></div>
+      </div>
     </Modal>
   )
 }

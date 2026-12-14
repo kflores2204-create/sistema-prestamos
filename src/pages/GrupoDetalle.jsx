@@ -19,6 +19,7 @@ export default function GrupoDetalle() {
   const { empresaActual } = useEmpresa()
   const [d, setD] = useState(null)
   const [vista, setVista] = useState('opciones')
+  const [enSeccion, setEnSeccion] = useState(false) // en celular: lateral o sección, no ambos
   const [editar, setEditar] = useState(false)
   const [borrar, setBorrar] = useState(false)
   const [aviso, setAviso] = useState(''); const [ok, setOk] = useState('')
@@ -74,7 +75,7 @@ export default function GrupoDetalle() {
 
   const nOpc = d.opciones.length
   return (
-    <div className="prod-pagina grupo-detalle">
+    <div className={`prod-pagina grupo-detalle ${enSeccion ? 'con-seccion' : ''}`}>
       <aside className="grupo-lateral">
         <div className="grupo-lateral-cab">
           <Link to={volver} className="enlace-volver grupo-volver"><ChevronLeft size={16} /> {tipo === 'modificador' ? 'Grupo de modificadores' : 'Grupo de toppings'}</Link>
@@ -86,12 +87,13 @@ export default function GrupoDetalle() {
         <h2>{d.grupo.nombre}</h2>
         <p className="grupo-reglas">{reglasCortas(d.grupo)}{!d.grupo.activo && ' · Inactivo'}</p>
         {d.grupo.descripcion && <p className="cfg-tenue grupo-desc">{d.grupo.descripcion}</p>}
-        <button className={`grupo-seccion ${vista === 'opciones' ? 'activa' : ''}`} onClick={() => setVista('opciones')}>
+        <button className={`grupo-seccion ${vista === 'opciones' ? 'activa' : ''}`} onClick={() => { setVista('opciones'); setEnSeccion(true) }}>
           <span><strong>{tipo === 'modificador' ? 'Modificadores' : 'Toppings'}</strong><small>{nOpc} {tipo === 'modificador' ? (nOpc === 1 ? 'modificador' : 'modificadores') : (nOpc === 1 ? 'topping' : 'toppings')}</small></span><ChevronRight size={18} /></button>
-        <button className={`grupo-seccion ${vista !== 'opciones' ? 'activa' : ''}`} onClick={() => setVista('asociados')}>
+        <button className={`grupo-seccion ${vista !== 'opciones' ? 'activa' : ''}`} onClick={() => { setVista('asociados'); setEnSeccion(true) }}>
           <span><strong>Productos asociados</strong><small>{asociados.length} {asociados.length === 1 ? 'producto' : 'productos'}</small></span><ChevronRight size={18} /></button>
       </aside>
       <section className="grupo-principal">
+        <button className="enlace-volver grupo-volver-movil" onClick={() => setEnSeccion(false)}><ChevronLeft size={16} /> {d.grupo.nombre}</button>
         {aviso && <div className="aviso-error" role="alert">{aviso}</div>}
         {ok && <div className="aviso-ok" role="status">{ok}</div>}
         {vista === 'opciones' && <VistaOpciones tipo={tipo} d={d} guardar={guardarOpciones} empresaId={empresaActual.id} setAviso={setAviso} />}
@@ -230,7 +232,8 @@ function AgregarToppings({ d, empresaId, onClose, onAgregar }) {
 
   return (
     <Modal title="Agregar topping" onClose={onClose} width={560}>
-      <div className="search-box"><Search size={16} aria-hidden="true" /><input className="input" placeholder="Buscar toppings por nombre, sku" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar toppings" /></div>
+      <div className="grupo-modal">
+      <div className="search-box grupo-buscar-ancho"><Search size={16} aria-hidden="true" /><input className="input" placeholder="Buscar toppings por nombre, sku" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar toppings" /></div>
       <div className="grupo-usar">
         {lista.map((p) => (
           <label key={p.id} className="reservas-check grupo-usar-item"><input type="checkbox" checked={sel.includes(p.id)} onChange={(e) => setSel(e.target.checked ? [...sel, p.id] : sel.filter((x) => x !== p.id))} />
@@ -247,10 +250,11 @@ function AgregarToppings({ d, empresaId, onClose, onAgregar }) {
           </div>
           <div className="cfg-acciones"><button className="btn secondary" onClick={() => { setNuevo(null); setAviso('') }}>Cancelar</button><button className="btn" onClick={crear}>Crear topping</button></div>
         </fieldset>
-      ) : <button className="btn secondary" onClick={() => setNuevo({ nombre: '', sku: '', precio: '' })}><Plus size={15} /> Crear topping nuevo</button>}
+      ) : <button className="btn secondary grupo-crear-nuevo" onClick={() => setNuevo({ nombre: '', sku: '', precio: '' })}><Plus size={15} /> Crear topping nuevo</button>}
       {aviso && <div className="aviso-error" role="alert">{aviso}</div>}
-      <div className="cfg-acciones"><button className="btn secondary" onClick={onClose}>Cancelar</button>
+      <div className="grupo-modal-pie"><button className="btn secondary" onClick={onClose}>Cancelar</button>
         <button className="btn" disabled={!sel.length} onClick={() => onAgregar(sel)}>Agregar {sel.length || ''}</button></div>
+      </div>
     </Modal>
   )
 }
