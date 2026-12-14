@@ -19,7 +19,7 @@ import { ICONO_TIPO } from '../lib/tiposOrden'
 import { nuevaClave } from '../lib/ventas'
 import { mensajeErrorReservas } from '../lib/reservas'
 import { tasasDe, totalesConImpuestos } from '../lib/impuestosVenta'
-import { claveLinea, textoOpciones, evaluarEleccion, alternarOpcion, textoReglas } from '../lib/gruposOpciones'
+import { claveLinea, textoOpciones, evaluarEleccion, alternarOpcion, textoReglas, esUnica } from '../lib/gruposOpciones'
 import {
   METODOS_POS, metodoPorId, TIPOS_CON_MESA, TIPOS_CON_DELIVERY, pagarPorDefecto, pagoVacio, repartir,
   resumenPagos, validarOrden, armarPayload, puedeFinalizar,
@@ -85,7 +85,7 @@ export default function CrearOrden() {
   const cargar = useCallback(async () => {
     if (!localId || !empresaId) return
     setCargando(true)
-    const [z, c, o, p, cg, im, pg, gr, gi] = await Promise.all([
+    const [z, c, o, p, cg, im, pg, gr, gi, gc] = await Promise.all([
       supabase.from('zonas_trabajo').select('id, nombre, orden, tipos_orden, caja_id').eq('local_id', localId).eq('activo', true).order('orden').order('nombre'),
       supabase.from('componentes').select('id, zona_id, nombre, tipo, capacidad, orden').eq('local_id', localId).eq('activo', true).order('orden').order('nombre'),
       supabase.from('ordenes_venta').select('id, componente_id, pax, total').eq('local_id', localId).eq('flujo', 'aceptada').neq('estado', 'anulada').not('componente_id', 'is', null),
@@ -93,8 +93,8 @@ export default function CrearOrden() {
       supabase.from('categorias').select('id, nombre, padre_id, activo, orden').eq('empresa_id', empresaId).eq('activo', true),
       supabase.from('impuestos').select('id, tipo, porcentaje, monto, predeterminado, activo').eq('empresa_id', empresaId),
       supabase.from('producto_grupos').select('producto_id, grupo_id, orden').eq('empresa_id', empresaId).order('orden'),
-      supabase.from('grupos_opciones').select('id, nombre, descripcion, minimo, maximo, max_por_opcion').eq('empresa_id', empresaId).eq('activo', true),
-      supabase.from('grupo_opcion_items').select('id, grupo_id, producto_id, nombre, precio, orden, productos(nombre, precio, activo)').eq('empresa_id', empresaId).eq('activo', true).order('orden'),
+      supabase.from('grupos_opciones').select('id, tipo, nombre, descripcion, minimo, maximo').eq('empresa_id', empresaId).eq('activo', true).neq('tipo', 'producto'),
+      supabase.from('grupo_opcion_items').select('id, grupo_id, producto_id, nombre, precio, maximo, orden, productos(nombre, precio, activo)').eq('empresa_id', empresaId).eq('activo', true).order('orden'),
     ])
     setCargando(false)
     const err = z.error || c.error || o.error || p.error
@@ -102,7 +102,7 @@ export default function CrearOrden() {
     setErrorCarga('')
     setZonas(z.data); setMesas(c.data); setProductos(p.data.map((x) => ({ ...x, tasas: tasasDe(x, im.data || []) }))); setCategorias(cg.data || [])
     setOcupadas(Object.fromEntries(o.data.map((x) => [x.componente_id, x])))
-    setGruposDe(armarGruposPorProducto(pg.data || [], gr.data || [], gi.data || []))
+    setGruposDe(armarGruposPorProducto(pg.data || [], gr.data || [], gi.data || [], { porCategoria: gc.data || [], productos: p.data || [], categorias: cg.data || [] }))
   }, [localId, empresaId])
   useEffect(() => { cargar() }, [cargar])
   useEffect(() => {
@@ -434,13 +434,23 @@ function LineaPedido({ l, onCantidad, onComentario }) {
 }
 
 /** { producto_id: [grupo con opciones { id, nombre, precio }] } para Crear orden. */
-export function armarGruposPorProducto(asignaciones, grupos, items) {
+export function armarGruposPorProducto(asignaciones, grupos, items, { porCategoria = [], productos = [], categorias = [] } = {}) {
   const porGrupo = Object.fromEntries(grupos.map((g) => [g.id, {
     ...g, opciones: items.filter((o) => o.grupo_id === g.id && (!o.producto_id || o.productos?.activo !== false))
-      .map((o) => ({ id: o.id, nombre: o.nombre || o.productos?.nombre || 'Opción', precio: Number(o.precio ?? o.productos?.precio ?? 0) })),
+      .map((o) => ({ id: o.id, nombre: o.nombre || o.productos?.nombre || 'Opción', precio: Number(o.precio ?? o.productos?.precio ?? 0), maximo: Number(o.maximo) || 1 })),
   }]))
   const out = {}
-  for (const a of asignaciones) if (porGrupo[a.grupo_id]?.opciones.length) (out[a.producto_id] ||= []).push(porGrupo[a.grupo_id])
+  const poner = (pid, gid) => { const g = porGrupo[gid]; if (g?.opciones.length && !(out[pid] ||= []).includes(g)) out[pid].push(g) }
+  for (const a of asignaciones) poner(a.producto_id, a.grupo_id)
+  if (porCategoria.length) {
+    const padre = Object.fromEntries(categorias.map((c) => [c.id, c.padre_id]))
+    for (const p of productos) {
+      if (!p.categoria_id) continue
+      for (const x of porCategoria) if (x.categoria_id === p.categoria_id || x.categoria_id === padre[p.categoria_id]) poner(p.id, x.grupo_id)
+    }
+  }
+  // Toppings primero, luego modificadores
+  for (const pid of Object.keys(out)) out[pid].sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'topping' ? -1 : 1))
   return out
 }
 
@@ -458,7 +468,7 @@ function OpcionesModal({ producto, grupos, onClose, onAgregar }) {
         <header><h3>{producto.nombre}</h3><button className="ip-x" aria-label="Cerrar" onClick={onClose}><X size={16} /></button></header>
         <div className="ip-opciones-cuerpo">
           {grupos.map((g) => {
-            const unica = g.maximo === 1 && g.max_por_opcion === 1
+            const unica = esUnica(g)
             return (
               <section key={g.id} className={`ip-grupo ${intento && r.errores[g.id] ? 'con-error' : ''}`} aria-label={g.nombre}>
                 <div className="ip-grupo-cab"><strong>{g.nombre}</strong><span className={g.minimo > 0 ? 'ip-obligatorio' : 'ip-opcional'}>{textoReglas(g)}</span></div>
@@ -473,7 +483,7 @@ function OpcionesModal({ producto, grupos, onClose, onAgregar }) {
                         <span className="ip-opcion-nombre">{o.nombre}</span>
                         <span className="ip-opcion-precio">{o.precio > 0 ? `+ ${soles(o.precio)}` : ''}</span>
                       </button>
-                      {g.max_por_opcion > 1 && n > 0 && (
+                      {o.maximo > 1 && n > 0 && (
                         <span className="ip-stepper ip-opcion-cant">
                           <button className="menos" aria-label={`Uno menos de ${o.nombre}`} onClick={() => setE(alternarOpcion(g, e, o.id, -1))}><Minus size={12} /></button>
                           <strong>{n}</strong>
