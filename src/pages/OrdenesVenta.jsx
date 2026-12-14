@@ -1,5 +1,6 @@
 // Ordenes de venta (OV) del local: lista con filtros, detalle (items y pagos), nueva venta, cobro y anulacion.
 // Todo pasa por funciones de la base (crear_orden, registrar_pago, cobrar_efectivo, anular_orden).
+import { textoOpciones } from '../lib/gruposOpciones'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Trash2, Download, Printer } from 'lucide-react'
 import SelectorProductos from '../components/SelectorProductos'
@@ -126,7 +127,7 @@ export function DetalleOrden({ id, empresaId, nombreLocal, onClose, onCambio }) 
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('ordenes_venta')
-      .select('*, orden_items(*), pagos_orden(*), cajas(nombre), zonas_trabajo(nombre)').eq('id', id).single()
+      .select('*, orden_items(*, orden_item_opciones(nombre, cantidad)), pagos_orden(*), cajas(nombre), zonas_trabajo(nombre)').eq('id', id).single()
     if (error) setAviso(mensajeErrorReservas(error, 'abrir la orden'))
     else { setO(data); setCobro((c) => ({ ...c, monto: String(saldoOrden(data, data.pagos_orden)) })) }
   }, [id])
@@ -176,7 +177,7 @@ export function DetalleOrden({ id, empresaId, nombreLocal, onClose, onCambio }) 
         <tbody>
           {!o.orden_items.length && <tr><td colSpan={4} style={{ color: 'var(--muted)' }}>Sin productos todavía.</td></tr>}
           {o.orden_items.map((i) => (
-            <tr key={i.id}><td>{i.descripcion}<small style={{ display: 'block', color: 'var(--muted)' }}>{i.sku}{!i.afecto_igv ? ' · exonerado' : ''}</small>{i.comentario && <small className="item-comentario">“{i.comentario}”</small>}</td>
+            <tr key={i.id}><td>{i.descripcion}<small style={{ display: 'block', color: 'var(--muted)' }}>{i.sku}{!i.afecto_igv ? ' · exonerado' : ''}</small>{i.orden_item_opciones?.length > 0 && <small style={{ display: 'block', color: 'var(--muted)' }}>{textoOpciones(i.orden_item_opciones)}</small>}{i.comentario && <small className="item-comentario">“{i.comentario}”</small>}</td>
               <td style={{ textAlign: 'right' }}>{Number(i.cantidad)}</td><td style={{ textAlign: 'right' }}>{formatearSoles(i.precio_unitario)}</td><td style={{ textAlign: 'right' }}>{formatearSoles(i.total)}
                 {o.estado === 'abierta' && !o.pagos_orden.length && <button className="icono-boton" aria-label={`Quitar ${i.descripcion}`} title="Quitar" onClick={() => rpc('quitar_item_orden', { p_item: i.id })}><Trash2 size={14} /></button>}</td></tr>
           ))}
@@ -265,10 +266,10 @@ export function DetalleOrden({ id, empresaId, nombreLocal, onClose, onCambio }) 
 export async function imprimirPrecuenta(id, nombreLocal = '') {
   const v = window.open('', '_blank', 'width=380,height=640')
   if (!v) return
-  const { data: o } = await supabase.from('ordenes_venta').select('*, orden_items(*), zonas_trabajo(nombre)').eq('id', id).single()
+  const { data: o } = await supabase.from('ordenes_venta').select('*, orden_items(*, orden_item_opciones(nombre, cantidad)), zonas_trabajo(nombre)').eq('id', id).single()
   if (!o) { v.close(); return }
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-  const filas = o.orden_items.map((i) => `<tr><td>${Number(i.cantidad)} x ${esc(i.descripcion)}</td><td class="d">${Number(i.total).toFixed(2)}</td></tr>`).join('')
+  const filas = o.orden_items.map((i) => `<tr><td>${Number(i.cantidad)} x ${esc(i.descripcion)}${i.orden_item_opciones?.length ? `<br><small>${esc(textoOpciones(i.orden_item_opciones))}</small>` : ''}</td><td class="d">${Number(i.total).toFixed(2)}</td></tr>`).join('')
   v.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Precuenta ${numeroOV(o.numero)}</title><style>
     body{font-family:ui-monospace,Menlo,Consolas,monospace;width:72mm;margin:0 auto;padding:4mm;font-size:12px;color:#000}
     h1{font-size:15px;text-align:center;margin:0 0 4px}p{margin:2px 0}.c{text-align:center}table{width:100%;border-collapse:collapse;margin:6px 0}

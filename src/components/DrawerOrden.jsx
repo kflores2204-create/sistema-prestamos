@@ -1,6 +1,7 @@
 // Detalle de una orden en curso: panel lateral derecho como en IDPOS.
 // Cabecera (cerrar, imprimir, descargar, más), OV-000003 y tipo, spot y "Cambiar", estado, nota,
 // pestañas Pedido / Datos / Pagos y pie con "Total de la orden" + Finalizar (o Cobrar).
+import { textoOpciones } from '../lib/gruposOpciones'
 import { useCallback, useEffect, useState } from 'react'
 import {
   X, Printer, Download, MoreHorizontal, MapPin, Plus, Minus, Trash2, ChevronDown, ChevronUp, Receipt, Users, CreditCard, Banknote, Smartphone, CircleDollarSign,
@@ -37,7 +38,7 @@ export default function DrawerOrden({ id, empresaId, nombreLocal, onClose, onCam
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('ordenes_venta')
-      .select('*, orden_items(*), pagos_orden(*), zonas_trabajo(nombre), clientes(id, nombre, dni, celular, correo)').eq('id', id).single()
+      .select('*, orden_items(*, orden_item_opciones(nombre, cantidad)), pagos_orden(*), zonas_trabajo(nombre), clientes(id, nombre, dni, celular, correo)').eq('id', id).single()
     if (error) { setAviso(mensajeErrorReservas(error, 'abrir la orden')); return }
     setO(data); setNota(data.nota || '')
     setPago((p) => ({ ...p, monto: String(saldoOrden(data, data.pagos_orden)) }))
@@ -146,7 +147,7 @@ export default function DrawerOrden({ id, empresaId, nombreLocal, onClose, onCam
               {o.orden_items.map((i) => (
                 <div key={i.id} className="ip-item">
                   <span className="ip-item-cant">{Number(i.cantidad)}</span>
-                  <span className="ip-item-info"><strong>{i.descripcion}</strong>{i.comentario && <small>{i.comentario}</small>}</span>
+                  <span className="ip-item-info"><strong>{i.descripcion}</strong>{i.orden_item_opciones?.length > 0 && <small>{textoOpciones(i.orden_item_opciones)}</small>}{i.comentario && <small>{i.comentario}</small>}</span>
                   <span className="ip-item-total">{soles(i.total)}</span>
                   {editable && !o.pagos_orden.length && <button className="ip-circulo borrar" aria-label={`Quitar ${i.descripcion}`} onClick={() => rpc('quitar_item_orden', { p_item: i.id })}><Trash2 size={12} /></button>}
                 </div>

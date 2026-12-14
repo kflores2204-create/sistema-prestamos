@@ -78,6 +78,8 @@ export default function Productos() {
           <span className="prod-menu-envoltura">
             <button className="icono-boton cfg-boton-borde" aria-label="Más opciones" aria-expanded={tuerca} onClick={() => setTuerca(!tuerca)}><Settings size={17} /></button>
             {tuerca && <Desplegable onCerrar={() => setTuerca(false)}>
+              <button onClick={() => navegar('/ventas/productos/grupos/toppings')}><Layers size={15} /> Configurar grupos de toppings</button>
+              <button onClick={() => navegar('/ventas/productos/grupos/modificadores')}><SlidersHorizontal size={15} /> Configurar grupos de modificadores</button>
               <button onClick={() => navegar('/ventas/productos/historial')}><History size={15} /> Historial de productos</button>
             </Desplegable>}
           </span>
