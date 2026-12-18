@@ -84,6 +84,8 @@ export default function FlujoCaja() {
       monto: String(Math.abs(monto)),
       detalle: m.detalle || '',
     })
+    // En celular el formulario aparece debajo de la tarjeta: llevarlo a la vista
+    setTimeout(() => document.getElementById('form-edicion-movimiento')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
 
   function cancelarEdicion() {
@@ -295,8 +297,8 @@ export default function FlujoCaja() {
                 </tr>
                 {enEdicion && (
                   <tr>
-                    <td colSpan={4} style={{ background: 'var(--surface-2, #f7f7f9)' }}>
-                      <form onSubmit={guardarEdicion} style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap', padding: '8px 0' }}>
+                    <td colSpan={4} data-label="Editar movimiento" className="celda-edicion" style={{ background: 'var(--surface-2, #f7f7f9)' }}>
+                      <form id="form-edicion-movimiento" onSubmit={guardarEdicion} style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap', padding: '8px 0' }}>
                         <label>Tipo
                           <select className="input" value={edicion.tipo} onChange={(e) => setEdicion((d) => ({ ...d, tipo: e.target.value }))}>
                             <option value="egreso">Egreso / Retiro</option>
