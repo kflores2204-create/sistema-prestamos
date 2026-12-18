@@ -352,6 +352,8 @@ tbody tr:hover { background: var(--table-hover); }
     text-transform: uppercase; letter-spacing: 0.03em; text-align: left; flex-shrink: 0;
   }
   table.table-cards td:not([data-label]) { display: none; } /* celdas sin etiqueta (ej. columnas solo-decorativas) se ocultan en tarjeta */
+  table.table-cards td.celda-edicion form { flex-direction: column; align-items: stretch !important; }
+  table.table-cards td.celda-edicion form > label, table.table-cards td.celda-edicion form .input { width: 100%; }
 }
 
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
