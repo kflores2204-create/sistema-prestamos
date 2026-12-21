@@ -490,6 +490,10 @@ input[type="date"].input::-webkit-calendar-picker-indicator:hover { opacity: 1; 
 .cronograma-tabla td { padding: 9px 12px; font-size: 13px; border: none; }
 .cronograma-fila-par { background: var(--bg); }
 
+.cronograma-responsabilidad {
+  font-weight: 700; font-size: 12.5px; line-height: 1.6;
+  border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin: 16px 0 8px;
+}
 .cronograma-footer {
   border-top: 1px solid var(--border); padding-top: 14px; margin-top: 8px;
   color: var(--muted); font-size: 12px; text-align: center;
