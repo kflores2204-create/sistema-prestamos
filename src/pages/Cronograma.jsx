@@ -148,6 +148,15 @@ export default function Cronograma() {
             </tbody>
           </table>
 
+          {sinMarca && (
+            <p className="cronograma-responsabilidad">
+              {prestamo.aval_nombre || 'El aval'}, en calidad de aval, asume el 100% de la responsabilidad
+              por este préstamo. Ante cualquier retraso, falta de pago o complicación con el cliente,
+              el aval responde por el pago total de las cuotas pendientes. Las cuotas vencidas
+              generan recargos por mora.
+            </p>
+          )}
+
           <div className="cronograma-footer">
             {sinMarca ? 'Gracias por su preferencia.' : 'Confianza Prestamos · Soluciones que te acercan. Gracias por su confianza.'}
           </div>
