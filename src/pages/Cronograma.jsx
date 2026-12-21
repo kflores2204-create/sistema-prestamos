@@ -16,6 +16,21 @@ function referenciaCliente(id) {
   return (id || '').replace(/-/g, '').slice(0, 8).toUpperCase()
 }
 
+// Cronogramas sin marca: los prestamos con estos avales se entregan sin el logo
+// ni el nombre de Confianza Prestamos (pedido de Kevin, 2026-12-21).
+const AVALES_SIN_MARCA = [{ dni: '07121735', nombre: ['antonio', 'guerra'] }]
+
+function normalizar(t) {
+  return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
+export function cronogramaSinMarca(p) {
+  if (!p) return false
+  const dni = (p.aval_dni || '').trim()
+  const nombre = normalizar(p.aval_nombre)
+  return AVALES_SIN_MARCA.some((a) => (dni && dni === a.dni) || (nombre && a.nombre.every((w) => nombre.includes(w))))
+}
+
 export default function Cronograma() {
   const [searchParams] = useSearchParams()
   const [opciones, setOpciones] = useState([])
@@ -69,6 +84,7 @@ export default function Cronograma() {
 
   // ---------- Vista de detalle (cronograma de un prestamo puntual) ----------
   if (prestamo) {
+    const sinMarca = cronogramaSinMarca(prestamo)
     return (
       <div>
         <div className="no-print">
@@ -85,7 +101,9 @@ export default function Cronograma() {
 
         <div className="cronograma-print">
           <div className="cronograma-header">
-            <img src="/logo-confianza-horizontal.png" alt="Confianza Prestamos" className="cronograma-logo" />
+            {sinMarca
+              ? <div />
+              : <img src="/logo-confianza-horizontal.png" alt="Confianza Prestamos" className="cronograma-logo" />}
             <div className="cronograma-header-box">
               <div className="cronograma-header-box-title">CRONOGRAMA DE PAGOS</div>
               <div>Ref. {referenciaCliente(prestamo.id)}</div>
@@ -131,7 +149,7 @@ export default function Cronograma() {
           </table>
 
           <div className="cronograma-footer">
-            Confianza Prestamos · Soluciones que te acercan. Gracias por su confianza.
+            {sinMarca ? 'Gracias por su preferencia.' : 'Confianza Prestamos · Soluciones que te acercan. Gracias por su confianza.'}
           </div>
         </div>
       </div>
